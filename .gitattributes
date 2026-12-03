@@ -3,3 +3,7 @@
 *.sh	text eol=lf
 *.bat	text eol=crlf
 *.ini	text working-tree-encoding=UTF-16LE-BOM eol=CRLF
+*.ini -text
+*.bmp binary
+*.ico binary
+
