@@ -265,6 +265,14 @@ Latest development builds (artifacts in Release configuration for each compiler 
      - `matepath/src/Helpers.cpp`：`MakeDarkModeBitmap()` 实现 + `MakeBitmapButton()` 调用。
      `matepath` 侧原先没有该函数，现补齐 `matepath/src/Helpers.h` 声明与实现，逻辑与主程序一致。
 
+4. **暗色配色整体调浅**
+   - 原配色偏黑（编辑器背景 `#1E1E1E`、窗口/工具栏 `#2D2D2D`），长时间使用对比过硬。
+   - 中性背景统一提亮约 11 级：`DarkColor_BackgroundColor` 0x2D→0x38、`CtrlBackground` 0x38→0x43、
+     `HotBackground` 0x45→0x50、`DlgBackground` 0x25→0x30、`ViewBackground` 0x1E→0x29、
+     `GridLines` 0x3C→0x47；文字色同步提亮（0xD4→0xDE）。
+   - 主题 ini 里所有 `back:#xxxxxx` 按同一偏移提亮（如 `#1E1E1E`→`#292929`、`#303030`→`#3B3B3B`、
+     `#404030`→`#4B4B3B`、`#0F405D`→`#1A4B68`），高亮色 `#FFFF00`/`#FFC000`/`#00FF00` 保持不变。
+   - 只改 ini 时无需重新编译；改 `src/DarkMode.cpp` 需重编。
 ### 构建方法（MinGW-w64 / GCC）
 
 ```bat

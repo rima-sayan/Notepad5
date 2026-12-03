@@ -138,26 +138,26 @@ bool DarkMode_AppsUseDarkMode() noexcept {
 namespace { // Color
 
 enum {
-	DarkColor_BackgroundColor = RGB(0x2D, 0x2D, 0x2D),
-	DarkColor_CtrlBackgroundColor = RGB(0x38, 0x38, 0x38),
-	DarkColor_HotBackgroundColor = RGB(0x45, 0x45, 0x45),
-	DarkColor_DlgBackgroundColor = RGB(0x25, 0x25, 0x26),
+	DarkColor_BackgroundColor = RGB(0x38, 0x38, 0x38),
+	DarkColor_CtrlBackgroundColor = RGB(0x43, 0x43, 0x43),
+	DarkColor_HotBackgroundColor = RGB(0x50, 0x50, 0x50),
+	DarkColor_DlgBackgroundColor = RGB(0x30, 0x30, 0x31),
 	DarkColor_ErrorBackgroundColor = DarkColor_BackgroundColor,
 
-	DarkColor_EdgeColor = RGB(0x55, 0x55, 0x55),
-	DarkColor_HotEdgeColor = RGB(0x9B, 0x9B, 0x9B),
-	DarkColor_DisabledEdgeColor = RGB(0x48, 0x48, 0x48),
+	DarkColor_EdgeColor = RGB(0x60, 0x60, 0x60),
+	DarkColor_HotEdgeColor = RGB(0xA0, 0xA0, 0xA0),
+	DarkColor_DisabledEdgeColor = RGB(0x53, 0x53, 0x53),
 	DarkColor_HighlightColor = RGB(0x60, 0xCD, 0xFF),
 
-	DarkColor_TextColor = RGB(0xD4, 0xD4, 0xD4),
-	DarkColor_DarkerTextColor = RGB(0xC0, 0xC0, 0xC0),
-	DarkColor_DisabledTextColor = RGB(0x80, 0x80, 0x80),
+	DarkColor_TextColor = RGB(0xDE, 0xDE, 0xDE),
+	DarkColor_DarkerTextColor = RGB(0xC8, 0xC8, 0xC8),
+	DarkColor_DisabledTextColor = RGB(0x8A, 0x8A, 0x8A),
 	DarkColor_LinkTextColor = RGB(0x56, 0x9C, 0xD6),
 
 	DarkColor_ViewTextColor = DarkColor_TextColor,
-	DarkColor_ViewBackgroundColor = RGB(0x1E, 0x1E, 0x1E),
-	DarkColor_GridLinesColor = RGB(0x3C, 0x3C, 0x3C),
-	DarkColor_HeaderDividerColor = RGB(0x64, 0x64, 0x64),
+	DarkColor_ViewBackgroundColor = RGB(0x29, 0x29, 0x29),
+	DarkColor_GridLinesColor = RGB(0x47, 0x47, 0x47),
+	DarkColor_HeaderDividerColor = RGB(0x6E, 0x6E, 0x6E),
 
 	DarkColor_HeaderTextColor = DarkColor_TextColor,
 	DarkColor_HeaderBackgroundColor = DarkColor_BackgroundColor,
