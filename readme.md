@@ -289,6 +289,7 @@ Latest development builds (artifacts in Release configuration for each compiler 
        主程序 `src/Styles.cpp` 与 `matepath/src/matepath.cpp` 同步。
    - 结果：英文版与中文版开箱即暗色，目录里只需要 `Notepad4.exe` 一个文件；外部
      `Notepad4 DarkTheme.ini` 仍可保留用于自定义配色（存在且含该区段时优先于内嵌主题）。
+
 ### 构建方法（MinGW-w64 / GCC）
 
 ```bat
