@@ -3,6 +3,7 @@
 // Used by Notepad4.rc
 //
 #define IDR_RT_MANIFEST					1
+#define IDR_DARKTHEME_INI				200
 // Icon, Accelerator, Menu
 #define IDR_MAINWND						100
 #define IDR_POPUPMENU					101

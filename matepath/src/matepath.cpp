@@ -2508,7 +2508,7 @@ void LoadSettings() noexcept {
 	bTransparentMode = section.GetBool(L"TransparentMode", false);
 	bWindowLayoutRTL = section.GetBool(L"WindowLayoutRTL", false);
 
-	iValue = section.GetInt(L"StyleTheme", StyleTheme_AppDefault);
+	iValue = section.GetInt(L"StyleTheme", StyleTheme_Dark);
 	iValue = min<int>(iValue, StyleTheme_Max);
 	iValue = (iValue < StyleTheme_Light)? StyleTheme_System : iValue;
 	styleThemeSetting = iValue;

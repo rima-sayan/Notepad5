@@ -273,6 +273,22 @@ Latest development builds (artifacts in Release configuration for each compiler 
    - 主题 ini 里所有 `back:#xxxxxx` 按同一偏移提亮（如 `#1E1E1E`→`#292929`、`#303030`→`#3B3B3B`、
      `#404030`→`#4B4B3B`、`#0F405D`→`#1A4B68`），高亮色 `#FFFF00`/`#FFC000`/`#00FF00` 保持不变。
    - 只改 ini 时无需重新编译；改 `src/DarkMode.cpp` 需重编。
+5. **暗色主题内嵌进 exe，不再依赖外部主题文件**
+   - 问题：`Notepad4 DarkTheme.ini` 缺失、只有字体行，或（英文版）`Notepad4.ini` 里没有 `StyleTheme` 时，
+     主题会跟随系统设置，系统为浅色就得到亮背景——这就是「英文版背景不是暗色」的原因。
+   - 处理：
+     - 把 `doc/Notepad4 DarkTheme.ini`（UTF-16LE）以 `RCDATA`（`IDR_DARKTHEME_INI` = 200）编进 exe：
+       `src/Notepad4.rc` 与 `locale/zh-Hans/Notepad4.rc` 各加一行
+       `IDR_DARKTHEME_INI RCDATA "..\doc\Notepad4 DarkTheme.ini"`（`src/resource.h` 里定义 ID）。
+     - `src/Styles.cpp` 新增 `GetEmbeddedThemeText` / `FindEmbeddedSection` / `GetEmbeddedThemeSection` /
+       `GetEmbeddedThemeString` / `LoadThemeSection` / `LoadThemeString`，替换三处
+       `GetPrivateProfileSection` / `GetPrivateProfileString(..., themePath)` 调用：
+       暗色主题文件不存在、或其中没有该区段时，直接从内嵌资源按 `[区段]` 解析出 `key=value` 行，
+       返回格式与 `GetPrivateProfileSection` 一致（`key=value\0key=value\0\0`）。
+     - `[Styles] StyleTheme` 默认值由 `StyleTheme_AppDefault`（跟随系统）改为 `StyleTheme_Dark`，
+       主程序 `src/Styles.cpp` 与 `matepath/src/matepath.cpp` 同步。
+   - 结果：英文版与中文版开箱即暗色，目录里只需要 `Notepad4.exe` 一个文件；外部
+     `Notepad4 DarkTheme.ini` 仍可保留用于自定义配色（存在且含该区段时优先于内嵌主题）。
 ### 构建方法（MinGW-w64 / GCC）
 
 ```bat

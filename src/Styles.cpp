@@ -657,6 +657,182 @@ static inline void FindDarkThemeFile(LPWSTR lpszIniFile) noexcept {
 	lstrcpy(PathFindFileName(lpszIniFile), L"Notepad4 DarkTheme.ini");
 }
 
+// The dark theme ships inside the executable as RCDATA (the very same UTF-16LE
+// text as doc/Notepad4 DarkTheme.ini), so dark mode needs no external file.
+static LPCWSTR GetEmbeddedThemeText(DWORD *pcchText) noexcept {
+	static LPCWSTR lpText = nullptr;
+	static DWORD cchText = 0;
+	if (lpText == nullptr) {
+		const HRSRC hrsrc = FindResource(nullptr, MAKEINTRESOURCE(IDR_DARKTHEME_INI), RT_RCDATA);
+		if (hrsrc != nullptr) {
+			const HGLOBAL hres = LoadResource(nullptr, hrsrc);
+			if (hres != nullptr) {
+				LPCWSTR const lpRes = static_cast<LPCWSTR>(LockResource(hres));
+				const DWORD cbRes = SizeofResource(nullptr, hrsrc);
+				if (lpRes != nullptr && cbRes >= sizeof(WCHAR) && lpRes[0] == L'\xFEFF') {
+					lpText = lpRes + 1;
+					cchText = cbRes / sizeof(WCHAR) - 1;
+				} else if (lpRes != nullptr && cbRes >= sizeof(WCHAR)) {
+					lpText = lpRes;
+					cchText = cbRes / sizeof(WCHAR);
+				}
+			}
+		}
+	}
+	*pcchText = cchText;
+	return lpText;
+}
+
+// Locates the body of the requested section inside the embedded theme text.
+static bool FindEmbeddedSection(LPCWSTR lpSection, LPCWSTR *ppBody, LPCWSTR *ppEnd) noexcept {
+	DWORD cchText = 0;
+	LPCWSTR const lpText = GetEmbeddedThemeText(&cchText);
+	if (lpText == nullptr || cchText == 0) {
+		return false;
+	}
+	const int cchSection = lstrlen(lpSection);
+	LPCWSTR p = lpText;
+	LPCWSTR const pTextEnd = lpText + cchText;
+	LPCWSTR pBody = nullptr;
+	while (p < pTextEnd) {
+		LPCWSTR lineEnd = p;
+		while (lineEnd < pTextEnd && *lineEnd != L'\r' && *lineEnd != L'\n') {
+			++lineEnd;
+		}
+		LPCWSTR line = p;
+		while (line < lineEnd && (*line == L' ' || *line == L'\t')) {
+			++line;
+		}
+		size_t cchLine = static_cast<size_t>(lineEnd - line);
+		while (cchLine != 0 && (line[cchLine - 1] == L' ' || line[cchLine - 1] == L'\t')) {
+			--cchLine;
+		}
+		if (pBody == nullptr) {
+			if (cchLine == static_cast<size_t>(cchSection) + 2 && line[0] == L'['
+				&& CompareStringOrdinal(line + 1, cchSection, lpSection, cchSection, TRUE) == CSTR_EQUAL) {
+				pBody = lineEnd;
+			}
+		} else if (cchLine != 0 && line[0] == L'[') {
+			*ppBody = pBody;
+			*ppEnd = p;
+			return true;
+		}
+		p = lineEnd;
+		while (p < pTextEnd && (*p == L'\r' || *p == L'\n')) {
+			++p;
+		}
+	}
+	if (pBody == nullptr) {
+		return false;
+	}
+	*ppBody = pBody;
+	*ppEnd = pTextEnd;
+	return true;
+}
+
+// Same layout as GetPrivateProfileSection: "key=value\0key=value\0\0".
+static bool GetEmbeddedThemeSection(LPCWSTR lpSection, LPWSTR lpBuf, DWORD cchBuf) noexcept {
+	LPCWSTR p = nullptr;
+	LPCWSTR pEnd = nullptr;
+	if (cchBuf < 2 || !FindEmbeddedSection(lpSection, &p, &pEnd)) {
+		return false;
+	}
+	DWORD cchUsed = 0;
+	while (p < pEnd) {
+		LPCWSTR lineEnd = p;
+		while (lineEnd < pEnd && *lineEnd != L'\r' && *lineEnd != L'\n') {
+			++lineEnd;
+		}
+		LPCWSTR line = p;
+		while (line < lineEnd && (*line == L' ' || *line == L'\t')) {
+			++line;
+		}
+		size_t cchLine = static_cast<size_t>(lineEnd - line);
+		while (cchLine != 0 && (line[cchLine - 1] == L' ' || line[cchLine - 1] == L'\t')) {
+			--cchLine;
+		}
+		if (cchLine != 0) {
+			if (cchUsed + cchLine + 2 > cchBuf) {
+				break;
+			}
+			memcpy(lpBuf + cchUsed, line, cchLine * sizeof(WCHAR));
+			cchUsed += static_cast<DWORD>(cchLine);
+			lpBuf[cchUsed++] = L'\0';
+		}
+		p = lineEnd;
+		while (p < pEnd && (*p == L'\r' || *p == L'\n')) {
+			++p;
+		}
+	}
+	lpBuf[cchUsed] = L'\0';
+	return cchUsed != 0;
+}
+
+static bool GetEmbeddedThemeString(LPCWSTR lpSection, LPCWSTR lpKey, LPWSTR lpBuf, UINT cchBuf) noexcept {
+	LPCWSTR p = nullptr;
+	LPCWSTR pEnd = nullptr;
+	if (cchBuf == 0 || !FindEmbeddedSection(lpSection, &p, &pEnd)) {
+		return false;
+	}
+	const int cchKey = lstrlen(lpKey);
+	while (p < pEnd) {
+		LPCWSTR lineEnd = p;
+		while (lineEnd < pEnd && *lineEnd != L'\r' && *lineEnd != L'\n') {
+			++lineEnd;
+		}
+		const LPCWSTR line = p;
+		const int cchLine = static_cast<int>(lineEnd - line);
+		if (cchLine > cchKey && line[cchKey] == L'='
+			&& CompareStringOrdinal(line, cchKey, lpKey, cchKey, TRUE) == CSTR_EQUAL) {
+			const LPCWSTR lpValue = line + cchKey + 1;
+			size_t cchValue = static_cast<size_t>(lineEnd - lpValue);
+			if (cchValue >= cchBuf) {
+				cchValue = cchBuf - 1;
+			}
+			memcpy(lpBuf, lpValue, cchValue * sizeof(WCHAR));
+			lpBuf[cchValue] = L'\0';
+			return true;
+		}
+		p = lineEnd;
+		while (p < pEnd && (*p == L'\r' || *p == L'\n')) {
+			++p;
+		}
+	}
+	return false;
+}
+
+// Reads a section of the active theme, falling back to the embedded copy when
+// the dark theme file is absent or does not contain the section.
+static void LoadThemeSection(LPCWSTR themePath, LPCWSTR lpSection, LPWSTR lpBuf, DWORD cchBuf) noexcept {
+	if (cchBuf == 0) {
+		return;
+	}
+	lpBuf[0] = L'\0';
+	const bool bDark = styleThemeActive != StyleTheme_Light;
+	if (!bDark || GetFileAttributes(themePath) != INVALID_FILE_ATTRIBUTES) {
+		GetPrivateProfileSection(lpSection, lpBuf, cchBuf, themePath);
+		if (!bDark || lpBuf[0] != L'\0') {
+			return;
+		}
+	}
+	if (!GetEmbeddedThemeSection(lpSection, lpBuf, cchBuf)) {
+		lpBuf[0] = L'\0';
+	}
+}
+
+static void LoadThemeString(LPCWSTR themePath, LPCWSTR lpSection, LPCWSTR lpKey, LPCWSTR lpDefault, LPWSTR lpBuf, UINT cchBuf) noexcept {
+	const bool bDark = styleThemeActive != StyleTheme_Light;
+	if (!bDark || GetFileAttributes(themePath) != INVALID_FILE_ATTRIBUTES) {
+		GetPrivateProfileString(lpSection, lpKey, lpDefault, lpBuf, cchBuf, themePath);
+		if (!bDark || !StrEqualEx(lpBuf, L"NULL")) {
+			return;
+		}
+	}
+	if (!GetEmbeddedThemeString(lpSection, lpKey, lpBuf, cchBuf)) {
+		lstrcpyn(lpBuf, lpDefault, cchBuf);
+	}
+}
+
 void Style_LoadTabSettings(LPCEDITLEXER pLex) noexcept {
 	LPCWSTR lpSection = pLex->pszName;
 	const UINT lexerAttr = pLex->lexerAttr;
@@ -688,7 +864,7 @@ static inline void SaveLexTabSettings(IniSectionBuilder &section, LPCEDITLEXER p
 static void Style_LoadOneEx(PEDITLEXER pLex, IniSectionParser &section, WCHAR *pIniSectionBuf, int cchIniSection) noexcept {
 	pLex->iStyleTheme = static_cast<uint8_t>(styleThemeActive);
 	LPCWSTR themePath = GetStyleThemeFilePath();
-	GetPrivateProfileSection(pLex->pszName, pIniSectionBuf, cchIniSection, themePath);
+	LoadThemeSection(themePath, pLex->pszName, pIniSectionBuf, cchIniSection);
 
 	const UINT iStyleCount = pLex->iStyleCount;
 	LPWSTR szValue = pLex->szStyleBuf;
@@ -811,7 +987,7 @@ void Style_Load() noexcept {
 	int iValue = section.GetInt(L"DefaultScheme", 0);
 	iDefaultLexerIndex = Style_GetMatchLexerIndex(iValue + NP2LEX_TEXTFILE);
 
-	iValue = section.GetInt(L"StyleTheme", StyleTheme_AppDefault);
+	iValue = section.GetInt(L"StyleTheme", StyleTheme_Dark);
 	iValue = min<int>(iValue, StyleTheme_Max);
 	iValue = (iValue < StyleTheme_Light)? StyleTheme_System : iValue;
 	styleThemeSetting = iValue;
@@ -867,7 +1043,7 @@ void Style_LoadAll(StyleLoadFlag loadFlag) noexcept {
 		LPCWSTR themePath = GetStyleThemeFilePath();
 		memcpy(customColor, defaultCustomColor, MAX_CUSTOM_COLOR_COUNT * sizeof(COLORREF));
 
-		GetPrivateProfileSection(INI_SECTION_NAME_CUSTOM_COLORS, pIniSectionBuf, cchIniSection, themePath);
+		LoadThemeSection(themePath, INI_SECTION_NAME_CUSTOM_COLORS, pIniSectionBuf, cchIniSection);
 		section.ParseArray(pIniSectionBuf, FALSE);
 
 		const UINT count = min<UINT>(section.count, MAX_CUSTOM_COLOR_COUNT);
@@ -4205,7 +4381,7 @@ static void Style_ResetStyle(LPCEDITLEXER pLex, const EDITSTYLE *pStyle, LPWSTR 
 		LPCWSTR themePath = GetStyleThemeFilePath();
 		WCHAR wch[MAX_EDITSTYLE_VALUE_SIZE] = L"";
 		// use "NULL" to distinguish between empty style value like: Keyword=
-		GetPrivateProfileString(pLex->pszName, pStyle->pszName, L"NULL", wch, COUNTOF(wch), themePath);
+		LoadThemeString(themePath, pLex->pszName, pStyle->pszName, L"NULL", wch, COUNTOF(wch));
 		if (!StrEqualEx(wch, L"NULL")) {
 			lstrcpy(szValue, wch);
 			return;
