@@ -258,6 +258,12 @@ Latest development builds (artifacts in Release configuration for each compiler 
        而该函数只处理 DIB 段，所以必须在缩放之前转换。
      - 该修复同时覆盖启动加载与运行时切换主题
        （`Style_OnStyleThemeChanged` → `RecreateBars` → `CreateBars`）。
+   - 覆盖范围（四处调用点，主程序与 matepath 同步处理）：
+     - `src/Notepad4.cpp` 的 `CreateBars()`：主窗口工具栏；
+     - `src/Helpers.cpp` 的 `MakeBitmapButton()`：主程序对话框里的位图按钮；
+     - `matepath/src/matepath.cpp` 的 `CreateBars()`：matepath 工具栏；
+     - `matepath/src/Helpers.cpp`：`MakeDarkModeBitmap()` 实现 + `MakeBitmapButton()` 调用。
+     `matepath` 侧原先没有该函数，现补齐 `matepath/src/Helpers.h` 声明与实现，逻辑与主程序一致。
 
 ### 构建方法（MinGW-w64 / GCC）
 

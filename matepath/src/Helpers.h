@@ -809,6 +809,7 @@ inline HBITMAP ResizeImageForCurrentDPI(HBITMAP hbmp) noexcept {
 bool BitmapMergeAlpha(HBITMAP hbmp, COLORREF crDest) noexcept;
 bool BitmapAlphaBlend(HBITMAP hbmp, COLORREF crDest, BYTE alpha) noexcept;
 bool BitmapGrayScale(HBITMAP hbmp) noexcept;
+void MakeDarkModeBitmap(HBITMAP hbmp) noexcept;
 
 void CenterDlgInParentEx(HWND hDlg, HWND hParent) noexcept;
 inline void CenterDlgInParent(HWND hDlg) noexcept {

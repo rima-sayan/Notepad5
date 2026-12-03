@@ -931,6 +931,12 @@ void CreateBars(HWND hwnd, HINSTANCE hInstance) noexcept {
 		const int resource = GetBitmapResourceIdForDPI(IDB_TOOLBAR16, dpi);
 		hbmp = static_cast<HBITMAP>(LoadImage(g_exeInstance, MAKEINTRESOURCE(resource), IMAGE_BITMAP, 0, 0, LR_CREATEDIBSECTION));
 	}
+	// Dark mode: invert achromatic toolbar icon pixels to light so they stay
+	// legible against the dark toolbar background. Must run before the DPI
+	// resize below: ResizeImageForDPI() can return a plain DDB (bmBits null).
+	if (DarkMode_IsActive()) {
+		MakeDarkModeBitmap(hbmp);
+	}
 	if (scale != 0) {
 		hbmp = ResizeImageForDPI(hbmp, dpi);
 	}

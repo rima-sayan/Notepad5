@@ -941,6 +941,48 @@ void ResizeDlgCtl(HWND hwndDlg, int nCtlId, int dx, int dy) noexcept {
 
 //=============================================================================
 //
+//  MakeDarkModeBitmap()
+//
+//  The image resources are drawn for a light background: dark gray line art
+//  (values around 33/66/89) with near-white fills (around 233). Invert the
+//  lightness so the line art becomes light on the dark toolbar/dialog
+//  background while the near-white fills sink into the background instead of
+//  glowing. Colorful pixels are preserved and alpha is left untouched so
+//  antialiased edges keep their coverage. Requires a DIB section (bmBits).
+//
+void MakeDarkModeBitmap(HBITMAP hbmp) noexcept {
+	BITMAP bmp;
+	if (!GetObject(hbmp, sizeof(BITMAP), &bmp) || bmp.bmBitsPixel != 32 || bmp.bmBits == nullptr) {
+		return;
+	}
+
+	const ULONG count = bmp.bmWidth * bmp.bmHeight;
+	RGBQUAD *prgba = static_cast<RGBQUAD *>(bmp.bmBits);
+
+	for (ULONG x = 0; x < count; ++x) {
+		const int alpha = prgba[x].rgbReserved;
+		if (alpha == 0) {
+			continue;
+		}
+
+		const int red = prgba[x].rgbRed;
+		const int green = prgba[x].rgbGreen;
+		const int blue = prgba[x].rgbBlue;
+
+		const int maxChroma = max(max(red, green), blue);
+		const int minChroma = min(min(red, green), blue);
+		if ((maxChroma - minChroma) * 2 >= alpha) {
+			continue; // Preserve colorful icons
+		}
+
+		prgba[x].rgbRed = static_cast<BYTE>(255 - red);
+		prgba[x].rgbGreen = static_cast<BYTE>(255 - green);
+		prgba[x].rgbBlue = static_cast<BYTE>(255 - blue);
+	}
+}
+
+//=============================================================================
+//
 //  MakeBitmapButton()
 //
 void MakeBitmapButton(HWND hwnd, int nCtlId, HINSTANCE hInstance, int wBmpId) noexcept {
@@ -951,6 +993,10 @@ void MakeBitmapButton(HWND hwnd, int nCtlId, HINSTANCE hInstance, int wBmpId) no
 #endif
 	HWND hwndCtl = GetDlgItem(hwnd, nCtlId);
 	HBITMAP hBmp = static_cast<HBITMAP>(LoadImage(hInstance, MAKEINTRESOURCE(wBmpId), IMAGE_BITMAP, 0, 0, LR_CREATEDIBSECTION));
+	// transform before the DPI resize: ResizeImageForDPI() may return a plain DDB
+	if (DarkMode_IsActive()) {
+		MakeDarkModeBitmap(hBmp);
+	}
 	hBmp = ResizeImageForCurrentDPI(hBmp);
 	BITMAP bmp;
 	GetObject(hBmp, sizeof(BITMAP), &bmp);
