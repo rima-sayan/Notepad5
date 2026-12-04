@@ -1,6 +1,6 @@
 # Makefile for notepad4
 
-PROJ = Notepad4
+PROJ = Notepad5
 NAME = $(BINFOLDER)/$(PROJ).exe
 OBJDIR = $(BINFOLDER)/obj/$(PROJ)
 SRCDIR = ../../src
@@ -14,7 +14,7 @@ INCDIR = \
 
 LDFLAGS += -L"$(BINFOLDER)/obj"
 
-LDLIBS += -limm32
+LDLIBS += -limm32 -lmlang
 
 editlexers_src = $(wildcard $(editlexers_dir)/*.cpp)
 editlexers_obj = $(patsubst $(editlexers_dir)/%.cpp,$(OBJDIR)/%.obj,$(editlexers_src))

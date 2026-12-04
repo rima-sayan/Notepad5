@@ -1,10 +1,10 @@
 /******************************************************************* mode:rc **
 *
 *
-* Notepad4
+* Notepad5
 *
 * Notepad4.ver
-*   Notepad4 version information
+*   Notepad5 version information
 *
 * See Readme.txt for more information about this source code.
 * Please send me your comments to this work.
@@ -48,7 +48,7 @@ BEGIN
       VALUE "FileVersion",      VERSION_FILEVERSION
       VALUE "ProductVersion",   VERSION_FILEVERSION
       VALUE "LegalCopyright",   VERSION_LEGALCOPYRIGHT
-      VALUE "OriginalFilename", "Notepad4.exe"
+      VALUE "OriginalFilename", "Notepad5.exe"
     END
   END
   BLOCK "VarFileInfo"

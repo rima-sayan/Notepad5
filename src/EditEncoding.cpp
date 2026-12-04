@@ -5,6 +5,7 @@
 #include <shellapi.h>
 #include <commctrl.h>
 #include <commdlg.h>
+#include <mlang.h>
 #include <cstdio>
 #include "SciCall.h"
 #include "VectorISA.h"
@@ -2329,6 +2330,50 @@ LPSTR RecodeAsUTF8(LPSTR lpData, DWORD *cbData, UINT codePage, DWORD flags) noex
 	return lpData;
 }
 
+// ask the system charset detector for a legacy code page the current locale
+// does not cover, e.g. Korean (949) on a Chinese system
+// the GUIDs are missing from MinGW's mlang import library
+static const CLSID kCLSID_CMultiLanguage = { 0x275C23E2, 0x3747, 0x11D0, { 0x9F, 0xEA, 0x00, 0xAA, 0x00, 0x3F, 0x86, 0x46 } };
+static const IID kIID_IMultiLanguage2 = { 0xDCCFC164, 0x2B38, 0x11D2, { 0xB7, 0xEC, 0x00, 0xC0, 0x4F, 0x8F, 0x5D, 0x9A } };
+
+static int DetectLegacyEncoding(const char *lpData, int cbData, UINT acp) noexcept {
+	static IMultiLanguage2 *pML = nullptr;
+	static bool bTried = false;
+	if (!bTried) {
+		bTried = true;
+		if (FAILED(CoCreateInstance(kCLSID_CMultiLanguage, nullptr, CLSCTX_INPROC_SERVER, kIID_IMultiLanguage2, AsPPVArgs(&pML)))) {
+			pML = nullptr;
+		}
+	}
+	if (pML == nullptr) {
+		return CPI_NONE;
+	}
+
+	DetectEncodingInfo info[4] = {};
+	int scores = COUNTOF(info);
+	int size = min<int>(cbData, 8192);
+	if (FAILED(pML->DetectInputCodepage(MLDETECTCP_NONE, 0, const_cast<char *>(lpData), &size, info, &scores))) {
+		return CPI_NONE;
+	}
+
+	for (int i = 0; i < scores; i++) {
+		// only override the ANSI code page on a certain match, so that existing
+		// GBK, Big5 and other ambiguous texts are not re-guessed
+		if (info[i].nConfidence < 100) {
+			break;
+		}
+		const UINT codePage = info[i].nCodePage;
+		if (codePage == acp || codePage == CP_UTF8) {
+			continue;
+		}
+		const int iEncoding = Encoding_GetIndex(codePage);
+		if (iEncoding > CPI_DEFAULT && IsValidMultiByte(codePage, lpData, cbData)) {
+			return iEncoding;
+		}
+	}
+	return CPI_NONE;
+}
+
 int EditDetermineEncoding(LPCWSTR pszFile, char *lpData, DWORD cbData, int *encodingFlag) noexcept {
 	// TODO: scheme default encoding
 	LPCWSTR const pszExt = PathFindExtension(pszFile);
@@ -2516,6 +2561,27 @@ int EditDetermineEncoding(LPCWSTR pszFile, char *lpData, DWORD cbData, int *enco
 #else
 			*encodingFlag = EncodingFlag_Invalid;
 #endif
+		}
+	}
+
+	// system ANSI code page rejected the text: try CJK code pages that the
+	// current locale does not cover, instead of giving up with "unknown"
+	if (iEncoding == CPI_DEFAULT && (*encodingFlag & (EncodingFlag_Binary | EncodingFlag_Invalid)) == EncodingFlag_Invalid) {
+		static constexpr UINT cjkCodePages[] = { 54936, 950, 932, 949 }; // GB18030, Big5, Shift-JIS, UHC
+		for (const UINT codePage : cjkCodePages) {
+			const int iCJKEncoding = Encoding_GetIndex(codePage);
+			if (iCJKEncoding > CPI_DEFAULT && IsValidMultiByte(codePage, multiData, multiLen)) {
+				return iCJKEncoding;
+			}
+		}
+	}
+
+	// the text may be in a legacy charset of another language, which is often
+	// still "valid" as ANSI and thus silently misdetected before this point
+	if (iEncoding == CPI_DEFAULT && (*encodingFlag & EncodingFlag_Binary) == 0) {
+		const int iLegacyEncoding = DetectLegacyEncoding(multiData, static_cast<int>(multiLen), acp);
+		if (iLegacyEncoding > CPI_DEFAULT) {
+			return iLegacyEncoding;
 		}
 	}
 

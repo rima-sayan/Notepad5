@@ -1,7 +1,7 @@
 /******************************************************************************
 *
 *
-* Notepad4
+* Notepad5
 *
 * Notepad4.cpp
 *   Main application window functionality
@@ -287,7 +287,7 @@ extern bool bBlockCaretOutSelection;
 extern int iCaretBlinkPeriod;
 
 bool fIsElevated = false;
-static WCHAR wchWndClass[16] = WC_NOTEPAD4;
+static WCHAR wchWndClass[16] = WC_Notepad5;
 
 // rarely changed statusbar items
 struct CachedStatusItem {
@@ -486,7 +486,7 @@ static LONG WINAPI TopLevelHandler(EXCEPTION_POINTERS *ep) {
 			WCHAR tchPath[64];
 			const UINT pid = GetCurrentProcessId();
 			const UINT tid = GetCurrentThreadId();
-			wsprintf(tchPath, L"%s %u %u.dmp", WC_NOTEPAD4, pid, tid);
+			wsprintf(tchPath, L"%s %u %u.dmp", WC_Notepad5, pid, tid);
 			HANDLE hFile = CreateFile(tchPath, GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE,
 				nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
 			if (hFile != INVALID_HANDLE_VALUE) {
@@ -532,7 +532,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPWSTR lpCmdLi
 	}
 #endif
 #if 0 && defined(__clang__)
-	SetEnvironmentVariable(L"UBSAN_OPTIONS", L"log_path=" WC_NOTEPAD4 L"-UBSan.log");
+	SetEnvironmentVariable(L"UBSAN_OPTIONS", L"log_path=" WC_Notepad5 L"-UBSan.log");
 #endif
 
 	// Set global variable g_hInstance
@@ -587,7 +587,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPWSTR lpCmdLi
 	// Command Line Help Dialog
 	if (flagDisplayHelp) {
 #if NP2_ENABLE_APP_LOCALIZATION_DLL
-		hResDLL = LoadLocalizedResourceDLL(uiLanguage, WC_NOTEPAD4 L".dll");
+		hResDLL = LoadLocalizedResourceDLL(uiLanguage, WC_Notepad5 L".dll");
 		if (hResDLL) {
 			g_hInstance = hResDLL;
 		}
@@ -635,7 +635,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPWSTR lpCmdLi
 	msgTaskbarCreated = RegisterWindowMessage(L"TaskbarCreated");
 
 #if NP2_ENABLE_APP_LOCALIZATION_DLL
-	hResDLL = LoadLocalizedResourceDLL(uiLanguage, WC_NOTEPAD4 L".dll");
+	hResDLL = LoadLocalizedResourceDLL(uiLanguage, WC_Notepad5 L".dll");
 	if (hResDLL) {
 		g_hInstance = hInstance = hResDLL;
 	}
@@ -846,7 +846,7 @@ void InitInstance(HINSTANCE hInstance, int nCmdShow) {
 	HWND hwnd = CreateWindowEx(
 				   WS_EX_ACCEPTFILES,
 				   wchWndClass,
-				   WC_NOTEPAD4,
+				   WC_Notepad5,
 				   WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN,
 				   wi.x,
 				   wi.y,
@@ -1026,14 +1026,16 @@ static inline void NP2RestoreWind(HWND hwnd) noexcept {
 	ShowNotifyIcon(hwnd, false);
 	RestoreWndFromTray(hwnd);
 	if (flagJumpTo) {
-		// scroll caret to view for `Notepad4.exe /i /g -1`
+		// scroll caret to view for `Notepad5.exe /i /g -1`
 		EditEnsureSelectionVisible();
 	}
 	ShowOwnedPopups(hwnd, TRUE);
 }
 
+static bool TabsSaveAll() noexcept;
+
 static inline void ExitApplication(HWND hwnd) {
-	if (FileSave(FileSaveFlag_Ask)) {
+	if (TabsSaveAll() && FileSave(FileSaveFlag_Ask)) {
 		DestroyWindow(hwnd);
 	}
 }
@@ -1041,7 +1043,7 @@ static inline void ExitApplication(HWND hwnd) {
 void MsgDropFiles(HWND hwnd, UINT umsg, WPARAM wParam) {
 	UNREFERENCED_PARAMETER(umsg);
 	HDROP hDrop = AsPointer<HDROP>(wParam);
-	// fix drag & drop file from 32-bit app to 64-bit Notepad4 prior Win 10
+	// fix drag & drop file from 32-bit app to 64-bit Notepad5 prior Win 10
 #if defined(_WIN64) && (_WIN32_WINNT < _WIN32_WINNT_WIN10)
 	if (umsg == WM_DROPFILES && !bReadOnlyMode) {
 		POINT pt;
@@ -1100,6 +1102,10 @@ static void SaveAllSettings(bool destroy) noexcept {
 	mruFind.MergeSave(bSaveFindReplace, destroy);
 	mruReplace.MergeSave(bSaveFindReplace, destroy);
 }
+
+static void TabDrawItem(const DRAWITEMSTRUCT *dis) noexcept;
+static int cyTabStrip;
+static int cxTabItem;
 
 //=============================================================================
 //
@@ -1281,7 +1287,7 @@ LRESULT CALLBACK MainWndProc(HWND hwnd, UINT umsg, WPARAM wParam, LPARAM lParam)
 		// Reset Change Notify
 		//bPendingChangeNotify = false;
 
-		if (pcds->dwData == DATA_NOTEPAD4_PARAMS && pcds->cbData >= sizeof(NP2PARAMS)) {
+		if (pcds->dwData == DATA_Notepad5_PARAMS && pcds->cbData >= sizeof(NP2PARAMS)) {
 			const NP2PARAMS * const params = static_cast<NP2PARAMS *>(pcds->lpData);
 
 			if (params->flagReadOnlyMode) {
@@ -1434,6 +1440,14 @@ LRESULT CALLBACK MainWndProc(HWND hwnd, UINT umsg, WPARAM wParam, LPARAM lParam)
 	case WM_NOTIFY:
 		return MsgNotify(hwnd, wParam, lParam);
 
+	case WM_DRAWITEM: {
+		const DRAWITEMSTRUCT *dis = AsPointer<LPDRAWITEMSTRUCT>(lParam);
+		if (dis->CtlID == IDC_TABS) {
+			TabDrawItem(dis);
+			return TRUE;
+		}
+	} break;
+
 	case WM_COMMAND:
 		return MsgCommand(hwnd, wParam, lParam);
 
@@ -1450,7 +1464,7 @@ LRESULT CALLBACK MainWndProc(HWND hwnd, UINT umsg, WPARAM wParam, LPARAM lParam)
 		case SC_RESTORE: {
 			const LRESULT lrv = DefWindowProc(hwnd, umsg, wParam, lParam);
 			if (flagJumpTo) {
-				// scroll caret to view for `start /min Notepad4.exe /g -1`
+				// scroll caret to view for `start /min Notepad5.exe /g -1`
 				EditEnsureSelectionVisible();
 			}
 			ShowOwnedPopups(hwnd, TRUE);
@@ -1491,7 +1505,7 @@ LRESULT CALLBACK MainWndProc(HWND hwnd, UINT umsg, WPARAM wParam, LPARAM lParam)
 		}
 	} break;
 
-	//// This message is posted before Notepad4 reactivates itself
+	//// This message is posted before Notepad5 reactivates itself
 	//case APPM_CHANGENOTIFYCLEAR:
 	//	bPendingChangeNotify = false;
 	//	break;
@@ -1585,6 +1599,9 @@ LRESULT CALLBACK MainWndProc(HWND hwnd, UINT umsg, WPARAM wParam, LPARAM lParam)
 	return 0;
 }
 
+static void TabUpdateLabels() noexcept;
+static void TabDrawItem(const DRAWITEMSTRUCT *dis) noexcept;
+
 void UpdateWindowTitle() noexcept {
 	static WCHAR szCachedFile[MAX_PATH] = L"";
 	static WCHAR szCachedDisplayName[MAX_PATH] = L"";
@@ -1664,11 +1681,504 @@ void UpdateWindowTitle() noexcept {
 	lstrcat(szTitle, szAppName);
 
 	SetWindowText(hwndMain, szTitle);
+	TabUpdateLabels();
 }
 
 static inline void UpdateDocumentModificationStatus() noexcept {
 	UpdateWindowTitle();
 	UpdateToolbar();
+}
+
+//=============================================================================
+//
+// Multi-document tabs
+//
+// Notepad5 keeps one Scintilla view and gives every tab its own Scintilla
+// document (SCI_GETDOCPOINTER/SCI_SETDOCPOINTER).  Text, undo history, lexer,
+// folding, caret and scroll position live inside the document, so only the
+// application level state has to be saved per tab.
+//
+#define NP2_TAB_MAX 64
+
+struct EditorTabState {
+	HANDLE doc;					// Scintilla document, owned by the tab
+	EditFileVars fv;			// encoding / tab settings sniffed from the file
+	WCHAR szFile[MAX_PATH + 40];
+	PEDITLEXER pLex;
+	int iEncoding;
+	int iOriginalEncoding;
+	int iEolMode;
+	bool bModified;
+	bool bReadOnlyMode;
+	bool bReadOnlyFile;
+};
+
+static EditorTabState s_tab[NP2_TAB_MAX];
+static int s_iTabCount = 0;
+static int s_iTabActive = 0;
+// set when the last tab is reset in place, so "File > New" must not open a tab
+static bool s_bTabReuseForNew = false;
+static HWND hwndTab = nullptr;
+void UpdateStatusbar() noexcept;
+void UpdateLineNumberWidth() noexcept;
+void UpdateStatusBarCache(int item) noexcept;
+void UpdateToolbar() noexcept;
+void MsgSize(HWND hwnd, WPARAM wParam, LPARAM lParam) noexcept;
+static void TabUpdateLabels() noexcept;
+static void TabUpdateVisibility(HWND hwnd) noexcept;
+
+static inline HANDLE TabGetDocPointer() noexcept {
+	return AsPointer<HANDLE>(SciCall(SCI_GETDOCPOINTER, 0, 0));
+}
+
+// remember the live editor state in the active tab
+static void TabSaveState() noexcept {
+	if (s_iTabCount == 0) {
+		return;
+	}
+	EditorTabState &t = s_tab[s_iTabActive];
+	t.fv = fvCurFile;
+	lstrcpy(t.szFile, szCurFile);
+	t.pLex = pLexCurrent;
+	t.iEncoding = iCurrentEncoding;
+	t.iOriginalEncoding = iOriginalEncoding;
+	t.iEolMode = iCurrentEOLMode;
+	t.bModified = bDocumentModified || iCurrentEncoding != iOriginalEncoding;
+	t.bReadOnlyMode = bReadOnlyMode;
+	t.bReadOnlyFile = bReadOnlyFile;
+}
+
+// make the active tab the live editor state
+static void TabLoadState() noexcept {
+	const EditorTabState &t = s_tab[s_iTabActive];
+	fvCurFile = t.fv;
+	lstrcpy(szCurFile, t.szFile);
+	if (t.pLex != nullptr) {
+		pLexCurrent = t.pLex;
+	}
+	iCurrentEncoding = t.iEncoding;
+	iOriginalEncoding = t.iOriginalEncoding;
+	iCurrentEOLMode = t.iEolMode;
+	bDocumentModified = t.bModified;
+	bReadOnlyMode = t.bReadOnlyMode;
+	bReadOnlyFile = t.bReadOnlyFile;
+
+	SetDlgItemText(hwndMain, IDC_FILENAME, szCurFile);
+	SciCall_SetEOLMode(iCurrentEOLMode);
+	SciCall_SetReadOnly(bReadOnlyMode);
+	Style_LoadTabSettings(pLexCurrent);
+	fvCurFile.Apply();
+	// keep the global wrap flag in step with the tab, MsgSize() re-applies it
+	fWordWrapG = fvCurFile.fWordWrap;
+	UpdateStatusBarCache(StatusItem_Lexer);
+	UpdateStatusBarCache(StatusItem_Encoding);
+	UpdateStatusBarCache(StatusItem_EolMode);
+	UpdateLineNumberWidth();
+	UpdateDocumentModificationStatus();
+	UpdateToolbar();
+	UpdateStatusbar();
+}
+
+static bool TabSwitchTo(int index) noexcept {
+	if (index < 0 || index >= s_iTabCount || index == s_iTabActive) {
+		return false;
+	}
+	TabSaveState();
+	SciCall_SetDocPointer(s_tab[index].doc);
+	s_iTabActive = index;
+	TabLoadState();
+	UpdateWindowTitle();
+	if (hwndTab != nullptr) {
+		SendMessage(hwndTab, TCM_SETCURSEL, index, 0);
+	}
+	return true;
+}
+
+// append a new empty document as the active tab; returns its index or -1
+static int TabNewEmpty() noexcept {
+	if (s_iTabCount >= NP2_TAB_MAX) {
+		return -1;
+	}
+	const HANDLE doc = SciCall_CreateDocument(0, 0);
+	if (doc == nullptr) {
+		return -1;
+	}
+	TabSaveState();
+	SciCall_SetDocPointer(doc);	// the view takes a reference, the tab keeps another one
+	const int index = s_iTabCount;
+	EditorTabState &t = s_tab[index];
+	memset(&t, 0, sizeof(EditorTabState));
+	t.doc = doc;
+	// inherit the global tab settings / word wrap preference instead of zeros
+	t.fv.Init(nullptr, 0);
+	t.pLex = pLexCurrent;
+	t.iEncoding = iDefaultEncoding;
+	t.iOriginalEncoding = iDefaultEncoding;
+	t.iEolMode = GetScintillaEOLMode(iDefaultEOLMode);
+	s_iTabActive = index;
+	s_iTabCount++;
+	TabLoadState();
+	TabUpdateLabels();
+	TabUpdateVisibility(hwndMain);
+	return index;
+}
+
+static bool TabCloseActive() noexcept {
+	if (s_iTabCount <= 1) {
+		// last tab: reset the document like "File > New" instead of closing the window,
+		// but reuse this tab; opening a new one would leave an empty tab behind
+		s_bTabReuseForNew = true;
+		const bool closed = FileLoad(FileLoadFlag_New, L"");
+		TabSaveState();
+		TabUpdateLabels();
+		UpdateWindowTitle();
+		return closed;
+	}
+	if (!FileSave(FileSaveFlag_Ask)) {
+		return false;
+	}
+	const int index = s_iTabActive;
+	const HANDLE doc = s_tab[index].doc;
+	const int nextIndex = (index + 1 < s_iTabCount) ? index + 1 : index - 1;
+	// attach the neighbour first, so the view never points at a released document
+	SciCall_SetDocPointer(s_tab[nextIndex].doc);
+	memmove(&s_tab[index], &s_tab[index + 1], sizeof(EditorTabState) * static_cast<size_t>(s_iTabCount - index - 1));
+	s_iTabCount--;
+	s_iTabActive = (nextIndex > index) ? nextIndex - 1 : nextIndex;
+	SciCall_ReleaseDocument(doc);
+	TabLoadState();
+	UpdateWindowTitle();
+	TabUpdateLabels();
+	TabUpdateVisibility(hwndMain);
+	return true;
+}
+
+static bool TabCloseIndex(int index) noexcept {
+	if (index < 0 || index >= s_iTabCount) {
+		return false;
+	}
+	if (index != s_iTabActive) {
+		TabSwitchTo(index);
+	}
+	return TabCloseActive();
+}
+
+static bool TabCloseOthers() noexcept {
+	// keep the active tab and drop the rest one at a time
+	while (s_iTabCount > 1) {
+		if (!TabCloseIndex(s_iTabActive == 0 ? 1 : 0)) {
+			return false;
+		}
+	}
+	return true;
+}
+
+static bool TabCloseAll() noexcept {
+	while (s_iTabCount > 1) {
+		if (!TabCloseIndex(s_iTabCount - 1)) {
+			return false;
+		}
+	}
+	// the last tab resets to an empty untitled document
+	return TabCloseActive();
+}
+
+// Tabs share the strip width: wide when few, narrower as more open
+static int TabItemWidth() noexcept {
+	if (hwndTab == nullptr || s_iTabCount <= 0) {
+		return cxTabItem;
+	}
+	RECT rc;
+	GetClientRect(hwndTab, &rc);
+	// leave room for the control border, otherwise the last tab scrolls out of view
+	int width = (rc.right - rc.left - MulDiv(4, static_cast<int>(g_uCurrentDPI), 96)) / s_iTabCount;
+	const int minWidth = MulDiv(64, static_cast<int>(g_uCurrentDPI), 96);
+	return (width < minWidth) ? minWidth : width;
+}
+
+static void TabApplyItemWidth() noexcept {
+	if (hwndTab != nullptr) {
+		// owner draw fixed items are as wide as this says, so re-send it whenever
+		// the tab count or the window width changes
+		SendMessage(hwndTab, TCM_SETITEMSIZE, 0, MAKELPARAM(TabItemWidth(), cyTabStrip - MulDiv(4, static_cast<int>(g_uCurrentDPI), 96)));
+	}
+}
+
+static void TabCloseRect(const RECT &rcItem, RECT &rcClose) noexcept {
+	const int size = MulDiv(13, static_cast<int>(g_uCurrentDPI), 96);
+	rcClose.right = rcItem.right - MulDiv(4, static_cast<int>(g_uCurrentDPI), 96);
+	rcClose.left = rcClose.right - size;
+	const int mid = rcItem.top + (rcItem.bottom - rcItem.top) / 2;
+	rcClose.top = mid - size / 2;
+	rcClose.bottom = rcClose.top + size;
+}
+
+static void ShowTabMenu(HWND hwnd, POINT pt) noexcept {
+	HMENU hMenu = CreatePopupMenu();
+	if (hMenu == nullptr) {
+		return;
+	}
+	WCHAR szText[64];
+	// defaults stay when a locale DLL has no translation of these ids
+	lstrcpy(szText, L"&Close Tab");
+	GetString(IDS_TAB_CLOSE, szText, COUNTOF(szText));
+	AppendMenu(hMenu, MF_STRING, 1, szText);
+	lstrcpy(szText, L"Close &Other Tabs");
+	GetString(IDS_TAB_CLOSE_OTHERS, szText, COUNTOF(szText));
+	AppendMenu(hMenu, MF_STRING, 2, szText);
+	lstrcpy(szText, L"Close &All Tabs");
+	GetString(IDS_TAB_CLOSE_ALL, szText, COUNTOF(szText));
+	AppendMenu(hMenu, MF_STRING, 3, szText);
+
+	ClientToScreen(hwnd, &pt);
+	const int cmd = TrackPopupMenu(hMenu, TPM_RETURNCMD | TPM_RIGHTBUTTON, pt.x, pt.y, 0, hwnd, nullptr);
+	DestroyMenu(hMenu);
+	switch (cmd) {
+	case 1:
+		TabCloseActive();
+		break;
+	case 2:
+		TabCloseOthers();
+		break;
+	case 3:
+		TabCloseAll();
+		break;
+	default:
+		break;
+	}
+}
+
+// A load that replaces the current document gets its own tab.  Returns the new
+// tab index, or -1 when the current tab is reused.
+static int TabPrepareForLoad(int loadFlag, LPCWSTR lpszFile) noexcept {
+	if (s_bTabReuseForNew) {
+		s_bTabReuseForNew = false;
+		return -1;
+	}
+	if (s_iTabCount == 0) {
+		return -1;
+	}
+	if (loadFlag & (FileLoadFlag_Reload | FileLoadFlag_DontSave)) {
+		return -1;
+	}
+	if (StrNotEmpty(lpszFile) && PathEqual(lpszFile, szCurFile)) {
+		return -1;
+	}
+	// reuse a pristine untitled tab
+	if (StrIsEmpty(szCurFile) && !IsDocumentModified() && SciCall_GetLength() == 0) {
+		return -1;
+	}
+	return TabNewEmpty();
+}
+
+// drop a tab created by TabPrepareForLoad() when the load was cancelled
+static void TabRollbackEmpty(int index) noexcept {
+	if (index < 0 || index != s_iTabActive || s_iTabCount <= 1) {
+		return;
+	}
+	if (StrNotEmpty(s_tab[index].szFile) || SciCall_GetLength() != 0 || IsDocumentModified()) {
+		return;
+	}
+	TabCloseActive();
+}
+
+static bool TabsSaveAll() noexcept {
+	const int iActive = s_iTabActive;
+	bool bSuccess = true;
+	for (int i = 0; i < s_iTabCount && bSuccess; i++) {
+		if (i != s_iTabActive) {
+			TabSwitchTo(i);
+		}
+		if (IsDocumentModified() && !FileSave(FileSaveFlag_Ask)) {
+			bSuccess = false;
+		}
+	}
+	if (s_iTabActive != iActive) {
+		TabSwitchTo(iActive);
+	}
+	return bSuccess;
+}
+
+static void TabUpdateLabels() noexcept {
+	if (hwndTab == nullptr || s_iTabCount == 0) {
+		return;
+	}
+	TabSaveState();
+
+	// keep the control item count in sync with the tab array
+	int cItems = static_cast<int>(SendMessage(hwndTab, TCM_GETITEMCOUNT, 0, 0));
+	while (cItems > s_iTabCount) {
+		SendMessage(hwndTab, TCM_DELETEITEM, --cItems, 0);
+	}
+	while (cItems < s_iTabCount) {
+		WCHAR szText[MAX_PATH];
+		GetString(IDS_UNTITLED, szText, COUNTOF(szText));
+		TCITEM item{};
+		item.mask = TCIF_TEXT;
+		item.pszText = szText;
+		if (SendMessage(hwndTab, TCM_INSERTITEM, cItems, AsInteger<LPARAM>(&item)) == static_cast<LRESULT>(-1)) {
+			break;
+		}
+		cItems++;
+	}
+	SendMessage(hwndTab, TCM_SETCURSEL, s_iTabActive, 0);
+	TabApplyItemWidth();
+
+	for (int i = 0; i < s_iTabCount; i++) {
+		WCHAR szName[MAX_PATH];
+		WCHAR szText[MAX_PATH + 8];
+		if (StrNotEmpty(s_tab[i].szFile)) {
+			lstrcpyn(szName, PathFindFileName(s_tab[i].szFile), COUNTOF(szName));
+		} else {
+			GetString(IDS_UNTITLED, szName, COUNTOF(szName));
+		}
+		wsprintf(szText, L"%s%s", s_tab[i].bModified ? L"*" : L"", szName);
+		TCITEM item{};
+		item.mask = TCIF_TEXT;
+		item.pszText = szText;
+		SendMessage(hwndTab, TCM_SETITEM, i, AsInteger<LPARAM>(&item));
+	}
+}
+
+static void TabUpdateVisibility(HWND hwnd) noexcept {
+	if (hwndTab == nullptr) {
+		return;
+	}
+	// every place that changes the tab set ends here, so keep the labels in sync
+	TabUpdateLabels();
+	const bool bShow = (s_iTabCount > 1);
+	if (IsWindowVisible(hwndTab) == bShow) {
+		return;
+	}
+	ShowWindow(hwndTab, bShow ? SW_SHOWNA : SW_HIDE);
+	RECT rc;
+	GetClientRect(hwnd, &rc);
+	MsgSize(hwnd, SIZE_RESTORED, MAKELPARAM(static_cast<int>(rc.right), static_cast<int>(rc.bottom)));
+}
+
+// The tab control does not support NM_CUSTOMDRAW (it is not in the custom draw
+// control list), so the strip is owner drawn: TCS_OWNERDRAWFIXED + WM_DRAWITEM.
+static void TabDrawItem(const DRAWITEMSTRUCT *dis) noexcept {
+	const bool bSelected = ((dis->itemState & ODS_SELECTED) != 0);
+	const COLORREF crItem = bSelected ? RGB(56, 56, 56) : RGB(38, 38, 38);
+	RECT rc = dis->rcItem;
+	HBRUSH hbr = CreateSolidBrush(crItem);
+	FillRect(dis->hDC, &rc, hbr);
+	DeleteObject(hbr);
+	if (bSelected) {
+		// accent line on top of the active tab, same colour family as the editor
+		RECT rcAccent = { rc.left, rc.top, rc.right, rc.top + 2 };
+		hbr = CreateSolidBrush(RGB(96, 160, 240));
+		FillRect(dis->hDC, &rcAccent, hbr);
+		DeleteObject(hbr);
+	}
+
+	WCHAR szText[MAX_PATH + 8];
+	TCITEM item{};
+	item.mask = TCIF_TEXT;
+	item.pszText = szText;
+	item.cchTextMax = COUNTOF(szText);
+	szText[0] = L'\0';
+	SendMessage(hwndTab, TCM_GETITEM, static_cast<WPARAM>(dis->itemID), AsInteger<LPARAM>(&item));
+
+	SetBkMode(dis->hDC, TRANSPARENT);
+	SetTextColor(dis->hDC, bSelected ? RGB(240, 240, 240) : RGB(170, 170, 170));
+	rc.left += 6;
+	rc.right -= 6;
+	RECT rcClose;
+	TabCloseRect(dis->rcItem, rcClose);
+	rc.right = rcClose.left - 2;
+	HGDIOBJ hOld = SelectObject(dis->hDC, GetWindowFont(hwndTab));
+	DrawText(dis->hDC, szText, -1, &rc, DT_SINGLELINE | DT_VCENTER | DT_LEFT | DT_NOPREFIX | DT_END_ELLIPSIS);
+	SelectObject(dis->hDC, hOld);
+	SetTextColor(dis->hDC, bSelected ? RGB(210, 210, 210) : RGB(130, 130, 130));
+	DrawText(dis->hDC, L"\u00D7", -1, &rcClose, DT_SINGLELINE | DT_VCENTER | DT_CENTER | DT_NOPREFIX);
+}
+
+// The area right of the last tab is painted by the control itself; erase it with
+// the strip colour so the owner drawn items do not sit on a light band.
+static LRESULT CALLBACK TabSubclassProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam, UINT_PTR, DWORD_PTR) noexcept {
+	if (msg == WM_LBUTTONUP || msg == WM_RBUTTONUP) {
+		POINT pt{ GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam) };
+		TCHITTESTINFO hti{};
+		hti.pt = pt;
+		const int index = static_cast<int>(SendMessage(hwnd, TCM_HITTEST, 0, AsInteger<LPARAM>(&hti)));
+		if (index >= 0) {
+			if (msg == WM_RBUTTONUP) {
+				TabSwitchTo(index);
+				ShowTabMenu(hwnd, pt);
+				return 0;
+			}
+			RECT rcItem{};
+			SendMessage(hwnd, TCM_GETITEMRECT, index, AsInteger<LPARAM>(&rcItem));
+			RECT rcClose;
+			TabCloseRect(rcItem, rcClose);
+			if (PtInRect(&rcClose, pt)) {
+				TabCloseIndex(index);
+				return 0;
+			}
+		}
+	}
+	if (msg == WM_ERASEBKGND && DarkMode_IsActive()) {
+		RECT rc;
+		GetClientRect(hwnd, &rc);
+		HBRUSH hbr = CreateSolidBrush(DarkMode_GetRebarBackColor());
+		FillRect(AsPointer<HDC>(wParam), &rc, hbr);
+		DeleteObject(hbr);
+		return 1;
+	}
+	return DefSubclassProc(hwnd, msg, wParam, lParam);
+}
+
+static void CreateTabBar(HWND hwnd, HINSTANCE hInstance) noexcept {
+	// the sizes must be known before creation: TCS_OWNERDRAWFIXED asks for the
+	// item size (WM_MEASUREITEM) while the control is being created
+	{
+		HDC hdc = GetDC(hwnd);
+		if (hdc != nullptr) {
+			HGDIOBJ hOld = SelectObject(hdc, GetWindowFont(hwnd));
+			TEXTMETRIC tm{};
+			GetTextMetrics(hdc, &tm);
+			cyTabStrip = tm.tmHeight + MulDiv(8, static_cast<int>(g_uCurrentDPI), 96);
+			// fixed owner draw items are sized once, so pick a width that fits
+			// typical file names; longer ones are ellipsized
+			SIZE size{};
+			if (GetTextExtentPoint32(hdc, L"000000000000000000000000", 24, &size)) {
+				cxTabItem = size.cx + MulDiv(16, static_cast<int>(g_uCurrentDPI), 96);
+			}
+			SelectObject(hdc, hOld);
+			ReleaseDC(hwnd, hdc);
+		}
+	}
+	if (cyTabStrip <= 0) {
+		cyTabStrip = MulDiv(22, static_cast<int>(g_uCurrentDPI), 96);
+	}
+	if (cxTabItem <= 0) {
+		cxTabItem = MulDiv(160, static_cast<int>(g_uCurrentDPI), 96);
+	}
+
+	hwndTab = CreateWindowEx(0, WC_TABCONTROL, nullptr,
+							 WS_CHILD | WS_CLIPSIBLINGS | TCS_HOTTRACK | TCS_FOCUSNEVER | TCS_TOOLTIPS | TCS_OWNERDRAWFIXED | TCS_FIXEDWIDTH,
+							 0, 0, 0, 0, hwnd,
+							 AsPointer<HMENU, ULONG_PTR>(IDC_TABS), hInstance, nullptr);
+	if (hwndTab == nullptr) {
+		return;
+	}
+	SetWindowSubclass(hwndTab, TabSubclassProc, 1, 0);
+	SendMessage(hwndTab, WM_SETFONT, AsInteger<WPARAM>(GetWindowFont(hwnd)), TRUE);
+	// owner draw fixed items take their size from TCM_SETITEMSIZE, not WM_MEASUREITEM
+	TabApplyItemWidth();
+
+	// tab 0 is the document Scintilla created together with the edit control
+	s_iTabCount = 1;
+	s_iTabActive = 0;
+	memset(&s_tab[0], 0, sizeof(EditorTabState));
+	s_tab[0].doc = TabGetDocPointer();
+	// the view owns one reference; keep our own so the document survives a switch
+	SciCall_AddRefDocument(s_tab[0].doc);
+	s_tab[0].pLex = pLexCurrent;
+	TabSaveState();
+	TabUpdateVisibility(hwnd);
 }
 
 void UpdateBookmarkMarginWidth() noexcept {
@@ -1865,6 +2375,25 @@ LRESULT MsgCreate(HWND hwnd, WPARAM wParam, LPARAM lParam) noexcept {
 	hwndMain = hwnd;
 	g_uCurrentDPI = GetWindowDPI(hwnd);
 	hmenuMain = GetMenu(hwnd);
+	{
+		// localized resource DLLs may not carry the newer menu item yet
+		HMENU hmenuSettings = nullptr;
+		const int iMenuCount = GetMenuItemCount(hmenuMain);
+		for (int i = 0; i < iMenuCount; i++) {
+			HMENU hmenuSub = GetSubMenu(hmenuMain, i);
+			if (hmenuSub && GetMenuState(hmenuSub, IDM_SET_SYSTEM_INTEGRATION, MF_BYCOMMAND) != static_cast<UINT>(-1)) {
+				hmenuSettings = hmenuSub;
+				break;
+			}
+		}
+		if (hmenuSettings && GetMenuState(hmenuSettings, IDM_FILE_ASSOCIATIONS, MF_BYCOMMAND) == static_cast<UINT>(-1)) {
+			WCHAR szText[MAX_PATH];
+			wcscpy(szText, L"File Type &Associations...");
+			GetString(IDS_FILE_ASSOC_MENU, szText, COUNTOF(szText));
+			AppendMenu(hmenuSettings, MF_SEPARATOR, 0, nullptr);
+			AppendMenu(hmenuSettings, MF_STRING, IDM_FILE_ASSOCIATIONS, szText);
+		}
+	}
 	hCurrentMonitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
 	if (DarkMode_IsActive()) {
 		DarkMode_SetDarkTitleBar(hwnd, TRUE);
@@ -1881,6 +2410,9 @@ LRESULT MsgCreate(HWND hwnd, WPARAM wParam, LPARAM lParam) noexcept {
 	// Create Toolbar and Statusbar
 	CreateBars(hwnd, hInstance);
 
+	// Tab bar, hidden until a second document is opened
+	CreateTabBar(hwnd, hInstance);
+
 	// Window Initialization
 
 	(void)CreateWindowEx(0,
@@ -1895,7 +2427,7 @@ LRESULT MsgCreate(HWND hwnd, WPARAM wParam, LPARAM lParam) noexcept {
 
 	// Drag & Drop
 #if 0//_WIN32_WINNT >= _WIN32_WINNT_WIN7
-	// enable drop file onto non-client area for elevated Notepad4
+	// enable drop file onto non-client area for elevated Notepad5
 	ChangeWindowMessageFilterEx(hwnd, WM_DROPFILES, MSGFLT_ADD, nullptr);
 	ChangeWindowMessageFilterEx(hwnd, WM_COPYDATA, MSGFLT_ADD, nullptr);
 	ChangeWindowMessageFilterEx(hwnd, 0x0049 /*WM_COPYGLOBALDATA*/, MSGFLT_ADD, nullptr);
@@ -2081,7 +2613,7 @@ void MsgDPIChanged(HWND hwnd, WPARAM wParam, LPARAM lParam) noexcept {
 	const int cy = rc->bottom - rc->top;
 	SetWindowPos(hwnd, nullptr, rc->left, rc->top, cx, cy, SWP_NOZORDER | SWP_NOACTIVATE);
 	if (bShowToolbar) {
-		// on Window 8.1 when move Notepad4 to another monitor with same scaling settings
+		// on Window 8.1 when move Notepad5 to another monitor with same scaling settings
 		// WM_DPICHANGED is sent with same DPI, and WM_SIZE is not sent after WM_DPICHANGED.
 		SetWindowPos(hwndReBar, nullptr, 0, 0, cx, cyReBar, SWP_NOZORDER);
 	}
@@ -2175,6 +2707,16 @@ void MsgSize(HWND hwnd, WPARAM wParam, LPARAM lParam) noexcept {
 		RECT rc;
 		GetWindowRect(hwndStatus, &rc);
 		cy -= (rc.bottom - rc.top);
+	}
+
+	if (hwndTab != nullptr && IsWindowVisible(hwndTab)) {
+		const int cyTab = cyTabStrip;
+		SetWindowPos(hwndTab, nullptr, x, y, cx, cyTab, SWP_NOZORDER | SWP_NOACTIVATE);
+		// fixed owner draw items take their size from here; the control ignores it
+		// while its own window is still 0x0, so re-apply it after every resize
+		TabApplyItemWidth();
+		y += cyTab;
+		cy -= cyTab;
 	}
 
 	SetWindowPos(hwndEdit, nullptr, x, y, cx, cy, SWP_NOZORDER | SWP_NOACTIVATE);
@@ -2991,6 +3533,10 @@ LRESULT MsgCommand(HWND hwnd, WPARAM wParam, LPARAM lParam) {
 	case IDT_FILE_EXIT:
 	case IDM_FILE_EXIT:
 		ExitApplication(hwnd);
+		break;
+
+	case IDM_FILE_CLOSE:
+		TabCloseActive();
 		break;
 
 	case IDM_ENCODING_ANSI:
@@ -4635,6 +5181,10 @@ LRESULT MsgCommand(HWND hwnd, WPARAM wParam, LPARAM lParam) {
 		SystemIntegrationDlg(hwnd);
 		break;
 
+	case IDM_FILE_ASSOCIATIONS:
+		FileAssocDlg(hwnd);
+		break;
+
 	default: {
 		if (LOWORD(wParam) >= IDM_LEXER_TEXTFILE && LOWORD(wParam) < IDM_LEXER_LEXER_COUNT) {
 			Style_SetLexerByLangIndex(LOWORD(wParam));
@@ -4672,6 +5222,14 @@ LRESULT MsgNotify(HWND hwnd, WPARAM wParam, LPARAM lParam) {
 	const SCNotification * const scn = AsPointer<SCNotification *>(lParam);
 
 	switch (pnmh->idFrom) {
+	case IDC_TABS:
+		switch (pnmh->code) {
+		case TCN_SELCHANGE:
+			TabSwitchTo(TabCtrl_GetCurSel(hwndTab));
+			return TRUE;
+		}
+		break;
+
 	case IDC_EDIT:
 		switch (pnmh->code) {
 		case SCN_UPDATEUI: {
@@ -6357,18 +6915,18 @@ void FindIniFile() noexcept {
 		// C:\Users\<username>\AppData\Local
 		// C:\Documents and Settings\<username>\Local Settings\Application Data
 		if (S_OK == SHGetKnownFolderPath(FOLDERID_LocalAppData, KF_FLAG_DEFAULT, nullptr, &pszPath)) {
-			// always use %LOCALAPPDATA%\Notepad4 for non-portable installation
+			// always use %LOCALAPPDATA%\Notepad5 for non-portable installation
 			portable = false;
-			PathCombine(appData, pszPath, WC_NOTEPAD4);
+			PathCombine(appData, pszPath, WC_Notepad5);
 			lstrcpy(lpszIniFile, appData);
-			PathAppend(lpszIniFile, L"Notepad4.ini");
+			PathAppend(lpszIniFile, L"Notepad5.ini");
 			CoTaskMemFree(pszPath);
 		}
 	}
 
 	if (portable) {
 		memcpy(lpszIniFile, tchModule, nameIndex*sizeof(WCHAR));
-		lstrcpy(&lpszIniFile[nameIndex], L"Notepad4.ini");
+		lstrcpy(&lpszIniFile[nameIndex], L"Notepad5.ini");
 	}
 	WIN32_FILE_ATTRIBUTE_DATA data;
 	BOOL success = GetFileAttributesEx(lpszIniFile, GetFileExInfoStandard, &data);
@@ -6378,15 +6936,15 @@ void FindIniFile() noexcept {
 		}
 		WCHAR source[MAX_PATH];
 		memcpy(source, tchModule, nameIndex*sizeof(WCHAR));
-		lstrcpy(&source[nameIndex], L"Notepad4.ini-default");
+		lstrcpy(&source[nameIndex], L"Notepad5.ini-default");
 		CopyFile(source, lpszIniFile, TRUE);
 
 		if (portable) {
 			memcpy(appData, source, nameIndex*sizeof(WCHAR));
 			appData[nameIndex] = L'\0';
 		}
-		lstrcpy(&source[nameIndex], L"Notepad4 DarkTheme.ini-default");
-		PathAppend(appData, L"Notepad4 DarkTheme.ini");
+		lstrcpy(&source[nameIndex], L"Notepad5 DarkTheme.ini-default");
+		PathAppend(appData, L"Notepad5 DarkTheme.ini");
 		CopyFile(source, appData, TRUE);
 		success = GetFileAttributesEx(lpszIniFile, GetFileExInfoStandard, &data);
 	}
@@ -6403,7 +6961,7 @@ void FindIniFile() noexcept {
 		fileSize.QuadPart = 0;
 		if (GetFileSizeEx(hFile, &fileSize) && fileSize.QuadPart < 2) {
 			DWORD dw;
-			WriteFile(hFile, L"\xFEFF[Notepad4]\r\n", 26, &dw, nullptr);
+			WriteFile(hFile, L"\xFEFF[Notepad5]\r\n", 26, &dw, nullptr);
 		}
 		CloseHandle(hFile);
 	}
@@ -6441,7 +6999,7 @@ bool CreateIniFile(LPCWSTR lpszIniFile) noexcept {
 			fileSize.QuadPart = 0;
 			if (GetFileSizeEx(hFile, &fileSize) && fileSize.QuadPart < 2) {
 				DWORD dw;
-				WriteFile(hFile, L"\xFEFF[Notepad4]\r\n", 26, &dw, nullptr);
+				WriteFile(hFile, L"\xFEFF[Notepad5]\r\n", 26, &dw, nullptr);
 			}
 			CloseHandle(hFile);
 			return true;
@@ -6835,6 +7393,9 @@ bool FileLoad(FileLoadFlag loadFlag, LPCWSTR lpszFile) {
 		}
 	}
 
+	// give the incoming document its own tab (no-op when the current tab is reused)
+	const int iTabCreated = TabPrepareForLoad(static_cast<int>(loadFlag), lpszFile);
+
 	if (loadFlag & FileLoadFlag_New) {
 		SetStrEmpty(szCurFile);
 		SetDlgItemText(hwndMain, IDC_FILENAME, szCurFile);
@@ -6868,6 +7429,7 @@ bool FileLoad(FileLoadFlag loadFlag, LPCWSTR lpszFile) {
 
 	if (!fSuccess) {
 		if (!OpenFileDlg(tchPath, COUNTOF(tchPath), nullptr)) {
+			TabRollbackEmpty(iTabCreated);
 			return false;
 		}
 	}
@@ -6928,6 +7490,7 @@ bool FileLoad(FileLoadFlag loadFlag, LPCWSTR lpszFile) {
 			PostWMCommand(hwndMain, IDM_FILE_EXIT);
 			return false;
 		} else {
+			TabRollbackEmpty(iTabCreated);
 			return false;
 		}
 	} else {
@@ -7060,6 +7623,9 @@ bool FileLoad(FileLoadFlag loadFlag, LPCWSTR lpszFile) {
 		MsgBoxLastError(MB_OK, IDS_ERR_LOADFILE, pszFile);
 	}
 
+	if (!fSuccess) {
+		TabRollbackEmpty(iTabCreated);
+	}
 	return fSuccess;
 }
 
@@ -7369,7 +7935,7 @@ bool SaveFileDlg(FileSaveFlag saveFlag, LPWSTR lpstrFile, int cchFile, LPCWSTR l
 *
 * ActivatePrevInst()
 *
-* Tries to find and activate an already open Notepad4 Window
+* Tries to find and activate an already open Notepad5 Window
 *
 *
 ******************************************************************************/
@@ -7448,7 +8014,7 @@ static void ActivatePrevWindow(HWND hwnd, LPCWSTR lpszFile) noexcept {
 	params->flagSetEOLMode = flagSetEOLMode;
 
 	COPYDATASTRUCT cds;
-	cds.dwData = DATA_NOTEPAD4_PARAMS;
+	cds.dwData = DATA_Notepad5_PARAMS;
 	cds.cbData = static_cast<DWORD>(GlobalSize(params));
 	cds.lpData = params;
 
@@ -7773,7 +8339,7 @@ bool RelaunchElevated() {
 //
 // SnapToDefaultPos()
 //
-// Aligns Notepad4 to the default window position on the current screen
+// Aligns Notepad5 to the default window position on the current screen
 //
 //
 void SnapToDefaultPos(HWND hwnd) noexcept {
@@ -7841,7 +8407,7 @@ void ShowNotifyIcon(HWND hwnd, bool bAdd) noexcept {
 	nid.uFlags = NIF_ICON | NIF_MESSAGE | NIF_TIP;
 	nid.uCallbackMessage = APPM_TRAYMESSAGE;
 	nid.hIcon = hTrayIcon;
-	lstrcpy(nid.szTip, WC_NOTEPAD4);
+	lstrcpy(nid.szTip, WC_Notepad5);
 	Shell_NotifyIcon(bAdd ? NIM_ADD : NIM_DELETE, &nid);
 }
 
@@ -8125,7 +8691,7 @@ LPCWSTR AutoSave_GetDefaultFolder() noexcept {
 		LPWSTR pszPath = nullptr;
 		const HRESULT hr = SHGetKnownFolderPath(FOLDERID_LocalAppData, KF_FLAG_DEFAULT, nullptr, &pszPath);
 		if (hr == S_OK) {
-			PathCombine(szFolder, pszPath, WC_NOTEPAD4);
+			PathCombine(szFolder, pszPath, WC_Notepad5);
 			CoTaskMemFree(pszPath);
 		} else {
 			GetModuleFileName(nullptr, szFolder, MAX_PATH);

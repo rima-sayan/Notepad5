@@ -1,7 +1,7 @@
 /******************************************************************************
 *
 *
-* Notepad4
+* Notepad5
 *
 * Styles.cpp
 *   Scintilla Style Management
@@ -654,11 +654,11 @@ static inline LPCWSTR GetStyleThemeFilePath() noexcept {
 static inline void FindDarkThemeFile(LPWSTR lpszIniFile) noexcept {
 	// relative to program ini file
 	lstrcpy(lpszIniFile, szIniFile);
-	lstrcpy(PathFindFileName(lpszIniFile), L"Notepad4 DarkTheme.ini");
+	lstrcpy(PathFindFileName(lpszIniFile), L"Notepad5 DarkTheme.ini");
 }
 
 // The dark theme ships inside the executable as RCDATA (the very same UTF-16LE
-// text as doc/Notepad4 DarkTheme.ini), so dark mode needs no external file.
+// text as doc/Notepad5 DarkTheme.ini), so dark mode needs no external file.
 static LPCWSTR GetEmbeddedThemeText(DWORD *pcchText) noexcept {
 	static LPCWSTR lpText = nullptr;
 	static DWORD cchText = 0;

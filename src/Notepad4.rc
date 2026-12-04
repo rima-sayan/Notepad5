@@ -95,7 +95,7 @@ IDB_ENCODING48          BITMAP                  "..\\res\\Encoding48.bmp"
 // Embedded dark theme
 //
 
-IDR_DARKTHEME_INI       RCDATA                  "..\\doc\\Notepad4 DarkTheme.ini"
+IDR_DARKTHEME_INI       RCDATA                  "..\\doc\\Notepad5 DarkTheme.ini"
 
 
 /////////////////////////////////////////////////////////////////////////////
@@ -122,6 +122,7 @@ BEGIN
 	BEGIN
 		MENUITEM "&New\tCtrl+N",					IDM_FILE_NEW
 		MENUITEM "New &Window\tAlt+N",				IDM_FILE_NEWWINDOW
+		MENUITEM "C&lose Tab",						IDM_FILE_CLOSE
 		MENUITEM "&Open...\tCtrl+O",				IDM_FILE_OPEN
 		MENUITEM "&Save\tCtrl+S",					IDM_FILE_SAVE
 		MENUITEM "Save &As...\tF6",					IDM_FILE_SAVEAS
@@ -674,8 +675,8 @@ BEGIN
 		POPUP "Extra Esc &Key Function"
 		BEGIN
 			MENUITEM "&None",						IDM_VIEW_NOESCFUNC
-			MENUITEM "&Minimize Notepad4",			IDM_VIEW_ESCMINIMIZE
-			MENUITEM "E&xit Notepad4",				IDM_VIEW_ESCEXIT
+			MENUITEM "&Minimize Notepad5",			IDM_VIEW_ESCMINIMIZE
+			MENUITEM "E&xit Notepad5",				IDM_VIEW_ESCEXIT
 		END
 		POPUP "Other Sett&ings"
 		BEGIN
@@ -714,10 +715,12 @@ BEGIN
 			MENUITEM "Use &Inline Mode IME",		IDM_SET_USE_INLINE_IME
 			MENUITEM SEPARATOR
 			MENUITEM "&System Integration...",		IDM_SET_SYSTEM_INTEGRATION
-			MENUITEM "&Open Notepad4.ini\tCtrl+F7",	CMD_OPENINIFILE
+			MENUITEM "&Open Notepad5.ini\tCtrl+F7",	CMD_OPENINIFILE
 		END
 		MENUITEM "Save Settings &On Exit",			IDM_VIEW_SAVESETTINGS
 		MENUITEM "Sa&ve Settings Now\tF7",			IDM_VIEW_SAVESETTINGSNOW
+		MENUITEM SEPARATOR
+		MENUITEM "&File Type Associations...",		IDM_FILE_ASSOCIATIONS
 	END
 	POPUP "&Tools"
 	BEGIN
@@ -798,7 +801,7 @@ BEGIN
 		MENUITEM "Online &Wiki",				IDM_HELP_ONLINE_WIKI
 		MENUITEM "&Command Line Help",			IDM_CMDLINE_HELP
 		MENUITEM SEPARATOR
-		MENUITEM "&About Notepad4\tF1",			IDM_HELP_ABOUT
+		MENUITEM "&About Notepad5\tF1",			IDM_HELP_ABOUT
 	END
 END
 
@@ -833,9 +836,9 @@ BEGIN
 	END
 	POPUP "+"
 	BEGIN
-		MENUITEM "&Open Notepad4",				IDM_TRAY_RESTORE
+		MENUITEM "&Open Notepad5",				IDM_TRAY_RESTORE
 		MENUITEM SEPARATOR
-		MENUITEM "E&xit Notepad4",				IDM_TRAY_EXIT
+		MENUITEM "E&xit Notepad5",				IDM_TRAY_EXIT
 	END
 	POPUP "+"
 	BEGIN
@@ -1080,7 +1083,7 @@ END
 
 IDD_ABOUT DIALOGEX 0, 0, 255, 144
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | WS_SYSMENU
-CAPTION "Notepad4"
+CAPTION "Notepad5"
 FONT 9, "Segoe UI", 400, 0, 0x1
 BEGIN
     DEFPUSHBUTTON   "OK",IDOK,142,123,50,14
@@ -1098,6 +1101,8 @@ BEGIN
     CONTROL         "",IDC_EMAIL_LINK,"SysLink",WS_TABSTOP,45,108,94,10
     LTEXT           "Visit &Scintilla's website:",IDC_STATIC,45,120,94,8
     CONTROL         "",IDC_SCI_PAGE_LINK,"SysLink",WS_TABSTOP,45,128,94,10
+    LTEXT           "Gitee repository:",IDC_STATIC,142,100,105,8
+    CONTROL         "",IDC_GITEE_LINK,"SysLink",WS_TABSTOP,142,108,105,10
 END
 
 IDD_FIND DIALOGEX 0, 0, 290, 124
@@ -1205,8 +1210,8 @@ STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | WS_SYSM
 CAPTION "System Integration"
 FONT 9, "Segoe UI", 400, 0, 0x1
 BEGIN
-    GROUPBOX        "System Integration (requires Administrator privileges)",IDC_GROUP_SYSTEM_INTEGRATION,7,7,218,84
-    AUTOCHECKBOX    "&Add Notepad4 to Windows Explorer's context menu.",IDC_ENABLE_CONTEXT_MENU,14,20,204,10,WS_TABSTOP
+    GROUPBOX        "System Integration (some options require Administrator privileges)",IDC_GROUP_SYSTEM_INTEGRATION,7,7,218,84
+    AUTOCHECKBOX    "&Add Notepad5 to Windows Explorer's context menu.",IDC_ENABLE_CONTEXT_MENU,14,20,204,10,WS_TABSTOP
     LTEXT           "Context &menu text:",IDC_STATIC,28,35,70,8
     EDITTEXT        IDC_CONTEXT_MENU_TEXT,100,32,118,14,ES_AUTOHSCROLL | WS_TABSTOP
     AUTOCHECKBOX    "Enable Taskbar &Jump List.",IDC_ENABLE_JUMP_LIST,14,48,204,10,WS_TABSTOP
@@ -1215,6 +1220,43 @@ BEGIN
     AUTOCHECKBOX    "&Replace Windows Notepad via registry.",IDC_REPLACE_WINDOWS_NOTEPAD,14,76,204,10,WS_TABSTOP
     DEFPUSHBUTTON   "OK",IDOK,119,97,50,14
     PUSHBUTTON      "Cancel",IDCANCEL,175,97,50,14
+END
+
+IDD_FILE_ASSOC DIALOGEX 0, 0, 300, 148
+STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "File Type Associations"
+FONT 9, "Segoe UI", 400, 0, 0x1
+BEGIN
+    GROUPBOX        "Associate these file types with Notepad5 (per-user, no Administrator needed):",IDC_STATIC,7,7,286,102
+    AUTOCHECKBOX    ".txt",3210,14,20,66,10,WS_TABSTOP
+    AUTOCHECKBOX    ".log",3211,14,32,66,10,WS_TABSTOP
+    AUTOCHECKBOX    ".ini",3212,14,44,66,10,WS_TABSTOP
+    AUTOCHECKBOX    ".md",3213,14,56,66,10,WS_TABSTOP
+    AUTOCHECKBOX    ".json",3214,14,68,66,10,WS_TABSTOP
+    AUTOCHECKBOX    ".xml",3215,14,80,66,10,WS_TABSTOP
+    AUTOCHECKBOX    ".c",3216,84,20,66,10,WS_TABSTOP
+    AUTOCHECKBOX    ".h",3217,84,32,66,10,WS_TABSTOP
+    AUTOCHECKBOX    ".cpp",3218,84,44,66,10,WS_TABSTOP
+    AUTOCHECKBOX    ".hpp",3219,84,56,66,10,WS_TABSTOP
+    AUTOCHECKBOX    ".cs",3220,84,68,66,10,WS_TABSTOP
+    AUTOCHECKBOX    ".java",3221,84,80,66,10,WS_TABSTOP
+    AUTOCHECKBOX    ".py",3222,154,20,66,10,WS_TABSTOP
+    AUTOCHECKBOX    ".go",3223,154,32,66,10,WS_TABSTOP
+    AUTOCHECKBOX    ".rs",3224,154,44,66,10,WS_TABSTOP
+    AUTOCHECKBOX    ".js",3225,154,56,66,10,WS_TABSTOP
+    AUTOCHECKBOX    ".ts",3226,154,68,66,10,WS_TABSTOP
+    AUTOCHECKBOX    ".php",3227,154,80,66,10,WS_TABSTOP
+    AUTOCHECKBOX    ".sql",3228,224,20,66,10,WS_TABSTOP
+    AUTOCHECKBOX    ".bat",3229,224,32,66,10,WS_TABSTOP
+    AUTOCHECKBOX    ".ps1",3230,224,44,66,10,WS_TABSTOP
+    AUTOCHECKBOX    ".sh",3231,224,56,66,10,WS_TABSTOP
+    AUTOCHECKBOX    ".yaml",3232,224,68,66,10,WS_TABSTOP
+    AUTOCHECKBOX    ".toml",3233,224,80,66,10,WS_TABSTOP
+    LTEXT           "Existing per-application choices made in Windows Settings take precedence.",IDC_STATIC,7,112,286,8
+    PUSHBUTTON      "Select &All",IDC_ASSOC_SELECTALL,7,126,52,14
+    PUSHBUTTON      "Clear A&ll",IDC_ASSOC_CLEARALL,63,126,52,14
+    DEFPUSHBUTTON   "OK",IDOK,187,126,52,14
+    PUSHBUTTON      "Cancel",IDCANCEL,245,126,48,14
 END
 
 IDD_DEFENCODING DIALOGEX 0, 0, 209, 129
@@ -1547,7 +1589,7 @@ END
 
 IDD_INFOBOX DIALOGEX 0, 0, 244, 74
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | WS_SYSMENU
-CAPTION "Notepad4"
+CAPTION "Notepad5"
 FONT 9, "Segoe UI", 400, 0, 0x1
 BEGIN
     LTEXT           "",IDC_INFOBOXRECT,0,0,244,49
@@ -1732,9 +1774,9 @@ END
 
 STRINGTABLE
 BEGIN
-    IDS_APPTITLE            "Notepad4"
+    IDS_APPTITLE            "Notepad5"
     IDS_APPTITLE_ELEVATED   "%s (Administrator)"
-    IDS_APPTITLE_PASTEBOARD "Notepad4: Paste Board"
+    IDS_APPTITLE_PASTEBOARD "Notepad5: Paste Board"
     IDS_UNTITLED            "Untitled"
     IDS_TITLEEXCERPT        """%s"""
     IDS_READONLY_FILE       "(Read Only File)"
@@ -1747,6 +1789,10 @@ BEGIN
     IDS_PRINTFILE           "Printing page %s..."
     IDS_SAVINGSETTINGS      "Saving settings..."
     IDS_LINKDESCRIPTION     "Edit with Notepad&4"
+    IDS_FILE_ASSOC_MENU     "File Type &Associations..."
+    IDS_TAB_CLOSE           "&Close Tab"
+    IDS_TAB_CLOSE_OTHERS    "Close &Other Tabs"
+    IDS_TAB_CLOSE_ALL       "Close &All Tabs"
     IDS_FILTER_ALL          "All Files (*.*)|*.*|"
     IDS_FILTER_EXE          "Executable Files (*.exe;*.com;*.bat;*.cmd;*.lnk;*.pif)|*.exe;*.com;*.bat;*.cmd;*.lnk;*.pif|All Files (*.*)|*.*|"
 END
@@ -1843,7 +1889,7 @@ BEGIN
     IDS_ERR_BROWSE          "No file browser plugin was found.\nThe matepath file browser plugin can be downloaded from\nhttps://github.com/zufuliu/notepad4/releases.\n\nOpen download page?"
     IDS_ERR_MRUDLG          "No access to the selected file!\nWould you like to remove it from the list?"
     IDS_ERR_CREATELINK      "Error creating the Desktop link."
-    IDS_ERR_PREVWINDISABLED "Existing Notepad4 window is busy or has an active dialog box.\nWould you like to open another Notepad4 window?"
+    IDS_ERR_PREVWINDISABLED "Existing Notepad5 window is busy or has an active dialog box.\nWould you like to open another Notepad5 window?"
     IDS_SELRECT             "This operation can't be perfomed within a rectangular selection."
     IDS_BUFFERTOOSMALL      "This operation can't be performed (lines too long)."
     IDS_FIND_WRAPFW         "Reached the end of the document, restarting search at the beginning."
@@ -1856,7 +1902,7 @@ BEGIN
     IDS_ERR_UNICODE         "Error converting this Unicode file.\nData will be lost if the file is saved!"
     IDS_BINARY_FILE_OPENED  "This is most likely not a text file, so it is opened in read only mode\nto prevent accidental editing cause file corruption."
 #if NP2_ENABLE_APP_LOCALIZATION_DLL
-    IDS_CHANGE_LANG_RESTART "Changing the UI language requires a restart of Notepad4, restart now?"
+    IDS_CHANGE_LANG_RESTART "Changing the UI language requires a restart of Notepad5, restart now?"
 #endif
 END
 

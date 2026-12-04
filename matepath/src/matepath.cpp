@@ -1067,7 +1067,7 @@ void MsgDPIChanged(HWND hwnd, WPARAM wParam, LPARAM lParam) noexcept {
 	const int cy = rc->bottom - rc->top;
 	SetWindowPos(hwnd, nullptr, rc->left, rc->top, cx, cy, SWP_NOZORDER | SWP_NOACTIVATE);
 	if (bShowToolbar) {
-		// on Window 8.1 when move Notepad4 to another monitor with same scaling settings
+		// on Window 8.1 when move Notepad5 to another monitor with same scaling settings
 		// WM_DPICHANGED is sent with same DPI, and WM_SIZE is not sent after WM_DPICHANGED.
 		SetWindowPos(hwndReBar, nullptr, 0, 0, cx, cyReBar, SWP_NOZORDER);
 	}
@@ -2975,9 +2975,9 @@ void FindIniFile() noexcept {
 		// C:\Users\<username>\AppData\Local
 		// C:\Documents and Settings\<username>\Local Settings\Application Data
 		if (S_OK == SHGetKnownFolderPath(FOLDERID_LocalAppData, KF_FLAG_DEFAULT, nullptr, &pszPath)) {
-			// always use %LOCALAPPDATA%\Notepad4 for non-portable installation
+			// always use %LOCALAPPDATA%\Notepad5 for non-portable installation
 			portable = false;
-			PathCombine(appData, pszPath, WC_NOTEPAD4);
+			PathCombine(appData, pszPath, WC_Notepad5);
 			lstrcpy(lpszIniFile, appData);
 			PathAppend(lpszIniFile, L"matepath.ini");
 			CoTaskMemFree(pszPath);
@@ -3404,9 +3404,9 @@ void LoadLaunchSetings() noexcept {
 	} else if (iUseTargetApplication != UseTargetApplication_None && StrIsEmpty(szTargetApplication)) {
 		iUseTargetApplication = UseTargetApplication_Use;
 		iTargetApplicationMode = TargetApplicationMode_SendMsg;
-		lstrcpy(szTargetApplication, L"Notepad4.exe");
+		lstrcpy(szTargetApplication, L"Notepad5.exe");
 		StrCpyEx(szTargetApplicationParams, L"");
-		lstrcpy(szTargetApplicationWndClass, WC_NOTEPAD4);
+		lstrcpy(szTargetApplicationWndClass, WC_Notepad5);
 		StrCpyEx(szDDEMsg, L"");
 		StrCpyEx(szDDEApp, L"");
 		StrCpyEx(szDDETopic, L"");

@@ -1,7 +1,7 @@
 /******************************************************************************
 *
 *
-* Notepad4
+* Notepad5
 *
 * SciCall.h
 *   Inline wrappers for Scintilla API calls, arranged in the order and grouping
@@ -1336,6 +1336,10 @@ inline void SciCall_SetDocPointer(HANDLE doc) noexcept {
 
 inline HANDLE SciCall_CreateDocument(Sci_Position bytes, int documentOptions) noexcept {
 	return AsPointer<HANDLE>(SciCall(SCI_CREATEDOCUMENT, bytes, documentOptions));
+}
+
+inline void SciCall_AddRefDocument(HANDLE doc) noexcept {
+	SciCall(SCI_ADDREFDOCUMENT, 0, AsInteger<LPARAM>(doc));
 }
 
 inline void SciCall_ReleaseDocument(HANDLE doc) noexcept {

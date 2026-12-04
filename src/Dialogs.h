@@ -1,10 +1,10 @@
 /******************************************************************************
 *
 *
-* Notepad4
+* Notepad5
 *
 * Dialogs.h
-*   Definitions for Notepad4 dialog boxes
+*   Definitions for Notepad5 dialog boxes
 *
 * See Readme.txt for more information about this source code.
 * Please send me your comments to this work.
@@ -64,3 +64,4 @@ INT_PTR InfoBox(UINT uType, LPCWSTR lpstrSetting, UINT uidMessage, ...) noexcept
 #define InfoBoxAsk(uType, lpstrSetting, uidMessage, ...)	InfoBox(MB_ICONQUESTION | (uType), (lpstrSetting), (uidMessage), ##__VA_ARGS__)
 
 void	SystemIntegrationDlg(HWND hwnd) noexcept;
+void	FileAssocDlg(HWND hwnd) noexcept;

@@ -163,7 +163,7 @@ scintilla:
 	$(MAKE) -f scintilla.mk
 
 notepad4: scintilla
-	@mkdir -p $(OBJDIR)/notepad4
+	@mkdir -p $(OBJDIR)/Notepad5
 	$(MAKE) -f notepad4.mk
 
 clean:

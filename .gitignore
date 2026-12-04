@@ -32,3 +32,5 @@ compile_commands.json
 *.plist
 *.orig
 *.log
+build/release/
+build/icons/

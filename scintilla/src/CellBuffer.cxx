@@ -1238,20 +1238,17 @@ void CellBuffer::BasicInsertString(const Sci::Position position, const char * co
 		// Unicode line endings is not enabled, use bit test instead of lookup to reduce stack usage.
 		// https://sourceforge.net/p/scintilla/feature-requests/1347/
 		// https://sourceforge.net/p/scintilla/feature-requests/1370/
-		uint32_t eolTable[8]{};
-		eolTable['\n' >> 5] |= 1 << ('\n' & 31);
-		eolTable['\r' >> 5] |= 1 << ('\r' & 31);
-		if (utf8LineEnds != LineEndType::Default) {
-			// see UniConversion.h for LS, PS and NEL
-			eolTable[0x85 >> 5] |= 1 << (0x85 & 31);
-			eolTable[0xa8 >> 5] |= 1 << (0xa8 & 31);
-			eolTable[0xa9 >> 5] |= 1 << (0xa9 & 31);
-		}
+		// compare directly; BitTestEx() is unreliable here
+		const bool unicodeLineEnds = utf8LineEnds != LineEndType::Default;
+		auto isLineEnd = [unicodeLineEnds](uint8_t ch) noexcept {
+			return ch == '\r' || ch == '\n'
+				|| (unicodeLineEnds && (ch == 0x85 || ch == 0xa8 || ch == 0xa9));
+		};
 
 		do {
 			// skip to line end
 			uint8_t ch = *ptr++;
-			while (ptr < end && !BitTestEx(eolTable, ch)) {
+			while (ptr < end && !isLineEnd(ch)) {
 				chBeforePrev = chPrev;
 				chPrev = ch;
 				ch = *ptr++;

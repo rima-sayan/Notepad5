@@ -1,10 +1,10 @@
 /******************************************************************************
 *
 *
-* Notepad4
+* Notepad5
 *
 * Dialogs.cpp
-*   Notepad4 dialog boxes implementation
+*   Notepad5 dialog boxes implementation
 *
 * See Readme.txt for more information about this source code.
 * Please send me your comments to this work.
@@ -189,6 +189,9 @@ void OpenHelpLink(HWND hwnd, int cmd) noexcept {
 	case IDM_HELP_ONLINE_WIKI:
 		link = HELP_LINK_ONLINE_WIKI;
 		break;
+	case IDC_GITEE_LINK:
+		link = HELP_LINK_GITEE;
+		break;
 	}
 
 	if (StrNotEmpty(link)) {
@@ -276,6 +279,8 @@ INT_PTR CALLBACK AboutDlgProc(HWND hwnd, UINT umsg, WPARAM wParam, LPARAM lParam
 		SetDlgItemText(hwnd, IDC_NEW_PAGE_LINK, wch);
 		wsprintf(wch, L"<A>%s</A>", VERSION_SCIPAGE_DISPLAY);
 		SetDlgItemText(hwnd, IDC_SCI_PAGE_LINK, wch);
+		wsprintf(wch, L"<A>%s</A>", VERSION_GITEE_DISPLAY);
+		SetDlgItemText(hwnd, IDC_GITEE_LINK, wch);
 
 		DarkMode_InitDialog(hwnd);
 	}
@@ -427,7 +432,7 @@ static INT_PTR CALLBACK RunDlgProc(HWND hwnd, UINT umsg, WPARAM wParam, LPARAM l
 					lstrcpy(arg2, wchDirectory);
 				}
 
-				if (StrCaseEqual(arg1, L"Notepad4") || StrCaseEqual(arg1, L"Notepad4.exe")) {
+				if (StrCaseEqual(arg1, L"Notepad5") || StrCaseEqual(arg1, L"Notepad5.exe")) {
 					GetModuleFileName(nullptr, arg1, COUNTOF(arg1));
 					bQuickExit = true;
 				}
@@ -2482,21 +2487,21 @@ INT_PTR InfoBox(UINT uType, LPCWSTR lpstrSetting, UINT uidMessage, ...) noexcept
 }
 
 /*
-HKEY_CLASSES_ROOT\*\shell\Notepad4
-	(Default)				REG_SZ		Edit with Notepad4
-	icon					REG_SZ		Notepad4.exe
+HKEY_CLASSES_ROOT\*\shell\Notepad5
+	(Default)				REG_SZ		Edit with Notepad5
+	icon					REG_SZ		Notepad5.exe
 	command
-		(Default)			REG_SZ		"Notepad4.exe" "%1"
+		(Default)			REG_SZ		"Notepad5.exe" "%1"
 
-HKEY_CLASSES_ROOT\Applications\Notepad4.exe
-	AppUserModelID			REG_SZ		Notepad4 Text Editor
-	FriendlyAppName			REG_SZ		Notepad4 Text Editor
+HKEY_CLASSES_ROOT\Applications\Notepad5.exe
+	AppUserModelID			REG_SZ		Notepad5 Text Editor
+	FriendlyAppName			REG_SZ		Notepad5 Text Editor
 	shell\open\command
-		(Default)			REG_SZ		"Notepad4.exe" "%1"
+		(Default)			REG_SZ		"Notepad5.exe" "%1"
 
 HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\notepad.exe
-	(Default)				REG_SZ			Notepad4.exe
-	Debugger								REG_SZ		"Notepad4.exe" /z
+	(Default)				REG_SZ			Notepad5.exe
+	Debugger								REG_SZ		"Notepad5.exe" /z
 	UseFilter								REG_DWORD	0
 */
 extern bool fIsElevated;
@@ -2564,8 +2569,13 @@ DWORD GetSystemIntegrationStatus(SystemIntegrationInfo &info) noexcept {
 		RegCloseKey(hKey);
 	}
 
-	// replace Windows Notepad
+	// replace Windows Notepad; HKCU is checked even when HKLM points to another copy
 	if (Registry_GetStringEx(HKEY_LOCAL_MACHINE, NP2RegSubKey_ReplaceNotepad, L"Debugger", command, RRF_RT_REG_SZ | samDesired_WOW64_64KEY)) {
+		if (StrStrI(command, tchModule) != nullptr) {
+			mask |= SystemIntegration_ReplaceNotepad;
+		}
+	}
+	if (Registry_GetStringEx(HKEY_CURRENT_USER, NP2RegSubKey_ReplaceNotepad, L"Debugger", command)) {
 		if (StrStrI(command, tchModule) != nullptr) {
 			mask |= SystemIntegration_ReplaceNotepad;
 		}
@@ -2581,9 +2591,9 @@ void UpdateSystemIntegrationStatus(DWORD mask, const SystemIntegrationInfo &info
 	wsprintf(command, L"\"%s\" \"%%1\"", tchModule);
 
 	// context menu
-	// delete the old one: HKEY_CLASSES_ROOT\*\shell\Notepad4.exe
+	// delete the old one: HKEY_CLASSES_ROOT\*\shell\Notepad5.exe
 	//RegDeleteTree(HKEY_CLASSES_ROOT, NP2RegSubKey_ContextMenu L".exe");
-	if (mask & SystemIntegration_ContextMenu) {
+	if (fIsElevated && (mask & SystemIntegration_ContextMenu)) {
 		HKEY hSubKey;
 		const LSTATUS status = Registry_CreateKey(HKEY_CLASSES_ROOT, NP2RegSubKey_ContextMenu L"\\command", &hSubKey);
 		if (status == ERROR_SUCCESS) {
@@ -2595,12 +2605,12 @@ void UpdateSystemIntegrationStatus(DWORD mask, const SystemIntegrationInfo &info
 			RegCloseKey(hKey);
 			RegCloseKey(hSubKey);
 		}
-	} else {
+	} else if (fIsElevated) {
 		RegDeleteTree(HKEY_CLASSES_ROOT, NP2RegSubKey_ContextMenu);
 	}
 
 	// jump list
-	if (mask & SystemIntegration_JumpList) {
+	if (fIsElevated && (mask & SystemIntegration_JumpList)) {
 		HKEY hSubKey;
 		const LSTATUS status = Registry_CreateKey(HKEY_CLASSES_ROOT, NP2RegSubKey_JumpList L"\\shell\\open\\command", &hSubKey);
 		if (status == ERROR_SUCCESS) {
@@ -2617,14 +2627,18 @@ void UpdateSystemIntegrationStatus(DWORD mask, const SystemIntegrationInfo &info
 				IniSetBoolEx(INI_SECTION_NAME_FLAGS, L"ShellUseSystemMRU", true, true);
 			}
 		}
-	} else {
+	} else if (fIsElevated) {
 		RegDeleteTree(HKEY_CLASSES_ROOT, NP2RegSubKey_JumpList);
 	}
 
 	// replace Windows Notepad
+	// HKCU (Image File Execution Options) works without Administrator privileges;
+	// HKLM is used when elevated, and the HKCU override is dropped in that case.
 	if (mask & SystemIntegration_ReplaceNotepad) {
+		const HKEY hRoot = fIsElevated ? HKEY_LOCAL_MACHINE : HKEY_CURRENT_USER;
+		const REGSAM samDesired = fIsElevated ? samDesired_WOW64_64KEY : 0;
 		HKEY hKey;
-		const LSTATUS status = Registry_CreateKey(HKEY_LOCAL_MACHINE, NP2RegSubKey_ReplaceNotepad, &hKey, samDesired_WOW64_64KEY);
+		const LSTATUS status = Registry_CreateKey(hRoot, NP2RegSubKey_ReplaceNotepad, &hKey, samDesired);
 		if (status == ERROR_SUCCESS) {
 			wsprintf(command, L"\"%s\" /z", tchModule);
 			Registry_SetDefaultString(hKey, tchModule);
@@ -2651,7 +2665,21 @@ void UpdateSystemIntegrationStatus(DWORD mask, const SystemIntegrationInfo &info
 #endif
 			RegCloseKey(hKey);
 		}
+		if (fIsElevated) {
+			HKEY hKeyUser;
+			if (RegOpenKeyEx(HKEY_CURRENT_USER, NP2RegSubKey_ReplaceNotepad, 0, KEY_WRITE, &hKeyUser) == ERROR_SUCCESS) {
+				RegDeleteValue(hKeyUser, L"Debugger");
+				RegCloseKey(hKeyUser);
+			}
+		}
 	} else if (mask & SystemIntegration_RestoreNotepad) {
+		// per-user replacement can be removed without Administrator privileges.
+		HKEY hKeyUser;
+		if (RegOpenKeyEx(HKEY_CURRENT_USER, NP2RegSubKey_ReplaceNotepad, 0, KEY_WRITE, &hKeyUser) == ERROR_SUCCESS) {
+			RegDeleteValue(hKeyUser, nullptr);
+			RegDeleteValue(hKeyUser, L"Debugger");
+			RegCloseKey(hKeyUser);
+		}
 #if 0
 		RegDeleteTree(HKEY_LOCAL_MACHINE, NP2RegSubKey_ReplaceNotepad);
 #else
@@ -2721,11 +2749,11 @@ INT_PTR CALLBACK SystemIntegrationDlgProc(HWND hwnd, UINT umsg, WPARAM wParam, L
 		}
 
 		if (IsVistaAndAbove() && !fIsElevated) {
+			// these two are written into HKEY_CLASSES_ROOT
 			EnableWindow(GetDlgItem(hwnd, IDC_ENABLE_CONTEXT_MENU), FALSE);
 			Edit_SetReadOnly(hwndCtl, TRUE);
 			EnableWindow(GetDlgItem(hwnd, IDC_ENABLE_JUMP_LIST), FALSE);
 			Edit_SetReadOnly(hwndName, TRUE);
-			EnableWindow(GetDlgItem(hwnd, IDC_REPLACE_WINDOWS_NOTEPAD), FALSE);
 		}
 
 		DarkMode_InitDialog(hwnd);
@@ -2735,33 +2763,31 @@ INT_PTR CALLBACK SystemIntegrationDlgProc(HWND hwnd, UINT umsg, WPARAM wParam, L
 	case WM_COMMAND:
 		switch (LOWORD(wParam)) {
 		case IDOK: {
-			if (IsWindowEnabled(GetDlgItem(hwnd, IDC_ENABLE_CONTEXT_MENU))) {
-				DWORD mask = 0;
-				if (IsButtonChecked(hwnd, IDC_ENABLE_CONTEXT_MENU)) {
-					mask |= SystemIntegration_ContextMenu;
-				}
-				if (IsButtonChecked(hwnd, IDC_ENABLE_JUMP_LIST)) {
-					mask |= SystemIntegration_JumpList;
-				}
-				if (IsButtonChecked(hwnd, IDC_REPLACE_WINDOWS_NOTEPAD)) {
-					mask |= SystemIntegration_ReplaceNotepad;
-				} else {
-					// don't remove third party Notepad replacement.
-					const LONG_PTR prev = GetWindowLongPtr(hwnd, DWLP_USER);
-					if (prev & SystemIntegration_ReplaceNotepad) {
-						mask |= SystemIntegration_RestoreNotepad;
-					}
-				}
-
-				SystemIntegrationInfo info;
-				GetDlgItemText(hwnd, IDC_CONTEXT_MENU_TEXT, info.lpszText, COUNTOF(info.lpszText));
-				TrimString(info.lpszText);
-
-				GetDlgItemText(hwnd, IDC_APPLICATION_NAME, info.lpszName, COUNTOF(info.lpszName));
-				TrimString(info.lpszName);
-
-				UpdateSystemIntegrationStatus(mask, info);
+			DWORD mask = 0;
+			if (IsWindowEnabled(GetDlgItem(hwnd, IDC_ENABLE_CONTEXT_MENU)) && IsButtonChecked(hwnd, IDC_ENABLE_CONTEXT_MENU)) {
+				mask |= SystemIntegration_ContextMenu;
 			}
+			if (IsWindowEnabled(GetDlgItem(hwnd, IDC_ENABLE_JUMP_LIST)) && IsButtonChecked(hwnd, IDC_ENABLE_JUMP_LIST)) {
+				mask |= SystemIntegration_JumpList;
+			}
+			if (IsButtonChecked(hwnd, IDC_REPLACE_WINDOWS_NOTEPAD)) {
+				mask |= SystemIntegration_ReplaceNotepad;
+			} else {
+				// don't remove third party Notepad replacement.
+				const LONG_PTR prev = GetWindowLongPtr(hwnd, DWLP_USER);
+				if (prev & SystemIntegration_ReplaceNotepad) {
+					mask |= SystemIntegration_RestoreNotepad;
+				}
+			}
+
+			SystemIntegrationInfo info;
+			GetDlgItemText(hwnd, IDC_CONTEXT_MENU_TEXT, info.lpszText, COUNTOF(info.lpszText));
+			TrimString(info.lpszText);
+
+			GetDlgItemText(hwnd, IDC_APPLICATION_NAME, info.lpszName, COUNTOF(info.lpszName));
+			TrimString(info.lpszName);
+
+			UpdateSystemIntegrationStatus(mask, info);
 			EndDialog(hwnd, IDOK);
 		}
 		break;
@@ -2779,4 +2805,164 @@ INT_PTR CALLBACK SystemIntegrationDlgProc(HWND hwnd, UINT umsg, WPARAM wParam, L
 
 void SystemIntegrationDlg(HWND hwnd) noexcept {
 	ThemedDialogBoxParam(g_hInstance, MAKEINTRESOURCE(IDD_SYSTEM_INTEGRATION), hwnd, SystemIntegrationDlgProc, 0);
+}
+
+//=============================================================================
+//
+// File Type Associations (per-user, HKEY_CURRENT_USER\Software\Classes)
+//
+namespace {
+
+// must match IDD_FILE_ASSOC: IDC_ASSOC_BASE + index
+LPCWSTR const kFileAssocExts[] = {
+	L".txt", L".log", L".ini", L".md", L".json", L".xml",
+	L".c", L".h", L".cpp", L".hpp", L".cs", L".java",
+	L".py", L".go", L".rs", L".js", L".ts", L".php",
+	L".sql", L".bat", L".ps1", L".sh", L".yaml", L".toml",
+};
+
+#define NP2RegSubKey_Classes	L"Software\\Classes\\"
+
+void MakeFileAssocProgID(LPCWSTR pszExt, WCHAR (&pszProgID)[64]) noexcept {
+	wsprintf(pszProgID, L"Notepad5%s", pszExt);
+}
+
+bool IsFileAssocEnabled(LPCWSTR pszExt) noexcept {
+	WCHAR pszProgID[64];
+	MakeFileAssocProgID(pszExt, pszProgID);
+
+	WCHAR szKey[MAX_PATH];
+	WCHAR szValue[MAX_PATH];
+	wsprintf(szKey, NP2RegSubKey_Classes L"%s", pszExt);
+	if (!Registry_GetStringEx(HKEY_CURRENT_USER, szKey, nullptr, szValue) || !StrEqual(szValue, pszProgID)) {
+		return false;
+	}
+	wsprintf(szKey, NP2RegSubKey_Classes L"%s\\shell\\open\\command", pszProgID);
+	return Registry_GetStringEx(HKEY_CURRENT_USER, szKey, nullptr, szValue);
+}
+
+void SetFileAssoc(LPCWSTR pszExt, bool bEnable) noexcept {
+	WCHAR pszProgID[64];
+	MakeFileAssocProgID(pszExt, pszProgID);
+
+	WCHAR szKey[MAX_PATH];
+	HKEY hKey;
+	if (bEnable) {
+		WCHAR tchModule[MAX_PATH];
+		GetModuleFileNameW(nullptr, tchModule, COUNTOF(tchModule));
+		WCHAR command[MAX_PATH + 8];
+		wsprintf(command, L"\"%s\" \"%%1\"", tchModule);
+
+		wsprintf(szKey, NP2RegSubKey_Classes L"%s", pszProgID);
+		if (Registry_CreateKey(HKEY_CURRENT_USER, szKey, &hKey) == ERROR_SUCCESS) {
+			Registry_SetDefaultString(hKey, L"Text Document");
+			RegCloseKey(hKey);
+		}
+
+		wsprintf(szKey, NP2RegSubKey_Classes L"%s\\DefaultIcon", pszProgID);
+		if (Registry_CreateKey(HKEY_CURRENT_USER, szKey, &hKey) == ERROR_SUCCESS) {
+			WCHAR szIcon[MAX_PATH + 8];
+			wsprintf(szIcon, L"\"%s\",0", tchModule);
+			Registry_SetDefaultString(hKey, szIcon);
+			RegCloseKey(hKey);
+		}
+
+		wsprintf(szKey, NP2RegSubKey_Classes L"%s\\shell\\open\\command", pszProgID);
+		if (Registry_CreateKey(HKEY_CURRENT_USER, szKey, &hKey) == ERROR_SUCCESS) {
+			Registry_SetDefaultString(hKey, command);
+			RegCloseKey(hKey);
+		}
+
+		wsprintf(szKey, NP2RegSubKey_Classes L"%s", pszExt);
+		if (Registry_CreateKey(HKEY_CURRENT_USER, szKey, &hKey) == ERROR_SUCCESS) {
+			Registry_SetDefaultString(hKey, pszProgID);
+			RegCloseKey(hKey);
+		}
+
+		// also offer Notepad5 in Explorer's "Open with" list
+		wsprintf(szKey, NP2RegSubKey_Classes L"%s\\OpenWithProgids", pszExt);
+		if (Registry_CreateKey(HKEY_CURRENT_USER, szKey, &hKey) == ERROR_SUCCESS) {
+			Registry_SetString(hKey, pszProgID, L"");
+			RegCloseKey(hKey);
+		}
+	} else {
+		wsprintf(szKey, NP2RegSubKey_Classes L"%s", pszProgID);
+		RegDeleteTree(HKEY_CURRENT_USER, szKey);
+
+		wsprintf(szKey, NP2RegSubKey_Classes L"%s", pszExt);
+		if (RegOpenKeyEx(HKEY_CURRENT_USER, szKey, 0, KEY_READ | KEY_WRITE, &hKey) == ERROR_SUCCESS) {
+			WCHAR szValue[MAX_PATH];
+			if (Registry_GetDefaultString(hKey, szValue) && StrEqual(szValue, pszProgID)) {
+				RegDeleteValue(hKey, nullptr);
+			}
+			RegCloseKey(hKey);
+		}
+
+		wsprintf(szKey, NP2RegSubKey_Classes L"%s\\OpenWithProgids", pszExt);
+		if (RegOpenKeyEx(HKEY_CURRENT_USER, szKey, 0, KEY_WRITE, &hKey) == ERROR_SUCCESS) {
+			RegDeleteValue(hKey, pszProgID);
+			RegCloseKey(hKey);
+		}
+	}
+}
+
+INT_PTR CALLBACK FileAssocDlgProc(HWND hwnd, UINT umsg, WPARAM wParam, LPARAM lParam) noexcept {
+	UNREFERENCED_PARAMETER(lParam);
+
+	switch (umsg) {
+	case WM_INITDIALOG:
+		for (int i = 0; i < static_cast<int>(COUNTOF(kFileAssocExts)); i++) {
+			if (IsFileAssocEnabled(kFileAssocExts[i])) {
+				CheckDlgButton(hwnd, IDC_ASSOC_BASE + i, BST_CHECKED);
+			}
+		}
+		DarkMode_InitDialog(hwnd);
+		return TRUE;
+
+	case WM_COMMAND:
+		switch (LOWORD(wParam)) {
+		case IDC_ASSOC_SELECTALL:
+		case IDC_ASSOC_CLEARALL: {
+			const WPARAM check = (LOWORD(wParam) == IDC_ASSOC_SELECTALL) ? BST_CHECKED : BST_UNCHECKED;
+			for (int i = 0; i < static_cast<int>(COUNTOF(kFileAssocExts)); i++) {
+				CheckDlgButton(hwnd, IDC_ASSOC_BASE + i, check);
+			}
+		}
+		return TRUE;
+
+		case IDOK: {
+			bool bChanged = false;
+			for (int i = 0; i < static_cast<int>(COUNTOF(kFileAssocExts)); i++) {
+				const bool bEnable = IsButtonChecked(hwnd, IDC_ASSOC_BASE + i);
+				if (bEnable != IsFileAssocEnabled(kFileAssocExts[i])) {
+					SetFileAssoc(kFileAssocExts[i], bEnable);
+					bChanged = true;
+				}
+			}
+			if (bChanged) {
+				SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST, nullptr, nullptr);
+			}
+			EndDialog(hwnd, IDOK);
+		}
+		return TRUE;
+
+		case IDCANCEL:
+			EndDialog(hwnd, IDCANCEL);
+			return TRUE;
+		}
+		return TRUE;
+	}
+	return FALSE;
+}
+
+}
+
+void FileAssocDlg(HWND hwnd) noexcept {
+	// the localized resource DLL may predate this dialog, fall back to the EXE
+	HINSTANCE hInstance = g_hInstance;
+	if (hInstance != GetModuleHandle(nullptr)
+		&& FindResourceW(hInstance, MAKEINTRESOURCEW(IDD_FILE_ASSOC), RT_DIALOG) == nullptr) {
+		hInstance = GetModuleHandle(nullptr);
+	}
+	ThemedDialogBoxParam(hInstance, MAKEINTRESOURCE(IDD_FILE_ASSOC), hwnd, FileAssocDlgProc, 0);
 }

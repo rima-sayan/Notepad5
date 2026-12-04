@@ -1,4 +1,4 @@
-// This file is part of Notepad4.
+// This file is part of Notepad5.
 // See License.txt for details about distribution and modification.
 /*
 dark mode implementation based on following library and article:

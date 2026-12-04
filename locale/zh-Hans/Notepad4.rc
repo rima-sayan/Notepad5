@@ -95,7 +95,7 @@ IDB_ENCODING48          BITMAP                  "..\\..\\res\\Encoding48.bmp"
 // Embedded dark theme
 //
 
-IDR_DARKTHEME_INI       RCDATA                  "..\\doc\\Notepad4 DarkTheme.ini"
+IDR_DARKTHEME_INI       RCDATA                  "..\\doc\\Notepad5 DarkTheme.ini"
 
 
 /////////////////////////////////////////////////////////////////////////////
@@ -122,6 +122,7 @@ BEGIN
 	BEGIN
 		MENUITEM "新建(&N)\tCtrl+N",				IDM_FILE_NEW
 		MENUITEM "新建窗口(&W)\tAlt+N",				IDM_FILE_NEWWINDOW
+		MENUITEM "关闭标签(&L)",					IDM_FILE_CLOSE
 		MENUITEM "打开(&O)...\tCtrl+O",				IDM_FILE_OPEN
 		MENUITEM "保存(&S)\tCtrl+S",				IDM_FILE_SAVE
 		MENUITEM "另存为(&A)...\tF6",				IDM_FILE_SAVEAS
@@ -674,8 +675,8 @@ BEGIN
 		POPUP "Esc 键特别功能(&K)"
 		BEGIN
 			MENUITEM "无(&N)",						IDM_VIEW_NOESCFUNC
-			MENUITEM "最小化 Notepad4(&M)",			IDM_VIEW_ESCMINIMIZE
-			MENUITEM "退出 Notepad4(&X)",			IDM_VIEW_ESCEXIT
+			MENUITEM "最小化 Notepad5(&M)",			IDM_VIEW_ESCMINIMIZE
+			MENUITEM "退出 Notepad5(&X)",			IDM_VIEW_ESCEXIT
 		END
 		POPUP "其他设置(&I)"
 		BEGIN
@@ -714,10 +715,12 @@ BEGIN
 			MENUITEM "使用内嵌模式输入法(&I)",		IDM_SET_USE_INLINE_IME
 			MENUITEM SEPARATOR
 			MENUITEM "系统集成(&S)...",				IDM_SET_SYSTEM_INTEGRATION
-			MENUITEM "打开 Notepad4.ini(&O)\tCtrl+F7",	CMD_OPENINIFILE
+			MENUITEM "打开 Notepad5.ini(&O)\tCtrl+F7",	CMD_OPENINIFILE
 		END
 		MENUITEM "退出时保存设置(&O)",				IDM_VIEW_SAVESETTINGS
 		MENUITEM "立即保存设置(&V)\tF7",			IDM_VIEW_SAVESETTINGSNOW
+		MENUITEM SEPARATOR
+		MENUITEM "文件类型关联(&A)...",		IDM_FILE_ASSOCIATIONS
 	END
 	POPUP "工具(&T)"
 	BEGIN
@@ -798,7 +801,7 @@ BEGIN
 		MENUITEM "在线 &Wiki",						IDM_HELP_ONLINE_WIKI
 		MENUITEM "命令行帮助(&C)",					IDM_CMDLINE_HELP
 		MENUITEM SEPARATOR
-		MENUITEM "关于 Notepad4(&A)\tF1",			IDM_HELP_ABOUT
+		MENUITEM "关于 Notepad5(&A)\tF1",			IDM_HELP_ABOUT
 	END
 END
 
@@ -833,9 +836,9 @@ BEGIN
 	END
 	POPUP "+"
 	BEGIN
-		MENUITEM "打开 Notepad4(&O)",				IDM_TRAY_RESTORE
+		MENUITEM "打开 Notepad5(&O)",				IDM_TRAY_RESTORE
 		MENUITEM SEPARATOR
-		MENUITEM "退出 Notepad4(&X)",				IDM_TRAY_EXIT
+		MENUITEM "退出 Notepad5(&X)",				IDM_TRAY_EXIT
 	END
 	POPUP "+"
 	BEGIN
@@ -1080,7 +1083,7 @@ END
 
 IDD_ABOUT DIALOGEX 0, 0, 255, 144
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | WS_SYSMENU
-CAPTION "Notepad4"
+CAPTION "Notepad5"
 FONT 9, "Segoe UI", 400, 0, 0x1
 BEGIN
     DEFPUSHBUTTON   "确定",IDOK,142,123,50,14
@@ -1098,6 +1101,8 @@ BEGIN
     CONTROL         "",IDC_EMAIL_LINK,"SysLink",WS_TABSTOP,45,108,94,10
     LTEXT           "访问 &Scintilla 网站:",IDC_STATIC,45,120,94,8
     CONTROL         "",IDC_SCI_PAGE_LINK,"SysLink",WS_TABSTOP,45,128,94,10
+    LTEXT           "本项目 Gitee 仓库:",IDC_STATIC,142,100,105,8
+    CONTROL         "",IDC_GITEE_LINK,"SysLink",WS_TABSTOP,142,108,105,10
 END
 
 IDD_FIND DIALOGEX 0, 0, 290, 124
@@ -1205,8 +1210,8 @@ STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | WS_SYSM
 CAPTION "系统集成"
 FONT 9, "Segoe UI", 400, 0, 0x1
 BEGIN
-    GROUPBOX        "系统集成(需要管理员权限)",IDC_GROUP_SYSTEM_INTEGRATION,7,7,218,84
-    AUTOCHECKBOX    "将 Notepad4 添加到 Windows 资源管理器的右键菜单(&A)",IDC_ENABLE_CONTEXT_MENU,14,20,204,10,WS_TABSTOP
+    GROUPBOX        "系统集成(部分选项需要管理员权限)",IDC_GROUP_SYSTEM_INTEGRATION,7,7,218,84
+    AUTOCHECKBOX    "将 Notepad5 添加到 Windows 资源管理器的右键菜单(&A)",IDC_ENABLE_CONTEXT_MENU,14,20,204,10,WS_TABSTOP
     LTEXT           "右键菜单文字(&M): ",IDC_STATIC,28,35,70,8
     EDITTEXT        IDC_CONTEXT_MENU_TEXT,100,32,118,14,ES_AUTOHSCROLL | WS_TABSTOP
     AUTOCHECKBOX    "启用任务栏跳转列表(&J)",IDC_ENABLE_JUMP_LIST,14,48,204,10,WS_TABSTOP
@@ -1215,6 +1220,43 @@ BEGIN
     AUTOCHECKBOX    "通过注册表替换 Windows 记事本(&R)",IDC_REPLACE_WINDOWS_NOTEPAD,14,76,204,10,WS_TABSTOP
     DEFPUSHBUTTON   "确定",IDOK,119,97,50,14
     PUSHBUTTON      "取消",IDCANCEL,175,97,50,14
+END
+
+IDD_FILE_ASSOC DIALOGEX 0, 0, 300, 148
+STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "文件类型关联"
+FONT 9, "Segoe UI", 400, 0, 0x1
+BEGIN
+    GROUPBOX        "将下列文件类型关联到 Notepad5(按当前用户设置，无需管理员权限):",IDC_STATIC,7,7,286,102
+    AUTOCHECKBOX    ".txt",3210,14,20,66,10,WS_TABSTOP
+    AUTOCHECKBOX    ".log",3211,14,32,66,10,WS_TABSTOP
+    AUTOCHECKBOX    ".ini",3212,14,44,66,10,WS_TABSTOP
+    AUTOCHECKBOX    ".md",3213,14,56,66,10,WS_TABSTOP
+    AUTOCHECKBOX    ".json",3214,14,68,66,10,WS_TABSTOP
+    AUTOCHECKBOX    ".xml",3215,14,80,66,10,WS_TABSTOP
+    AUTOCHECKBOX    ".c",3216,84,20,66,10,WS_TABSTOP
+    AUTOCHECKBOX    ".h",3217,84,32,66,10,WS_TABSTOP
+    AUTOCHECKBOX    ".cpp",3218,84,44,66,10,WS_TABSTOP
+    AUTOCHECKBOX    ".hpp",3219,84,56,66,10,WS_TABSTOP
+    AUTOCHECKBOX    ".cs",3220,84,68,66,10,WS_TABSTOP
+    AUTOCHECKBOX    ".java",3221,84,80,66,10,WS_TABSTOP
+    AUTOCHECKBOX    ".py",3222,154,20,66,10,WS_TABSTOP
+    AUTOCHECKBOX    ".go",3223,154,32,66,10,WS_TABSTOP
+    AUTOCHECKBOX    ".rs",3224,154,44,66,10,WS_TABSTOP
+    AUTOCHECKBOX    ".js",3225,154,56,66,10,WS_TABSTOP
+    AUTOCHECKBOX    ".ts",3226,154,68,66,10,WS_TABSTOP
+    AUTOCHECKBOX    ".php",3227,154,80,66,10,WS_TABSTOP
+    AUTOCHECKBOX    ".sql",3228,224,20,66,10,WS_TABSTOP
+    AUTOCHECKBOX    ".bat",3229,224,32,66,10,WS_TABSTOP
+    AUTOCHECKBOX    ".ps1",3230,224,44,66,10,WS_TABSTOP
+    AUTOCHECKBOX    ".sh",3231,224,56,66,10,WS_TABSTOP
+    AUTOCHECKBOX    ".yaml",3232,224,68,66,10,WS_TABSTOP
+    AUTOCHECKBOX    ".toml",3233,224,80,66,10,WS_TABSTOP
+    LTEXT           "如在 Windows 设置中手动选择过打开方式，则该项优先生效。",IDC_STATIC,7,112,286,8
+    PUSHBUTTON      "全选(&A)",IDC_ASSOC_SELECTALL,7,126,52,14
+    PUSHBUTTON      "清除(&L)",IDC_ASSOC_CLEARALL,63,126,52,14
+    DEFPUSHBUTTON   "确定",IDOK,187,126,52,14
+    PUSHBUTTON      "取消",IDCANCEL,245,126,48,14
 END
 
 IDD_DEFENCODING DIALOGEX 0, 0, 209, 129
@@ -1547,7 +1589,7 @@ END
 
 IDD_INFOBOX DIALOGEX 0, 0, 244, 74
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | WS_SYSMENU
-CAPTION "Notepad4"
+CAPTION "Notepad5"
 FONT 9, "Segoe UI", 400, 0, 0x1
 BEGIN
     LTEXT           "",IDC_INFOBOXRECT,0,0,244,49
@@ -1732,9 +1774,9 @@ END
 
 STRINGTABLE
 BEGIN
-    IDS_APPTITLE            "Notepad4"
+    IDS_APPTITLE            "Notepad5"
     IDS_APPTITLE_ELEVATED   "%s (管理员)"
-    IDS_APPTITLE_PASTEBOARD "Notepad4: 粘贴板"
+    IDS_APPTITLE_PASTEBOARD "Notepad5: 粘贴板"
     IDS_UNTITLED            "未命名"
     IDS_TITLEEXCERPT        "“%s”"
     IDS_READONLY_FILE       "(只读文件)"
@@ -1746,7 +1788,11 @@ BEGIN
     IDS_SAVEFILE            "正在保存“%s”..."
     IDS_PRINTFILE           "正在打印页面 %s..."
     IDS_SAVINGSETTINGS      "正在保存设置..."
-    IDS_LINKDESCRIPTION     "使用 Notepad4 编辑(&4)"
+    IDS_LINKDESCRIPTION     "使用 Notepad5 编辑(&4)"
+    IDS_FILE_ASSOC_MENU     "文件类型关联(&A)..."
+    IDS_TAB_CLOSE           "关闭标签(&C)"
+    IDS_TAB_CLOSE_OTHERS    "关闭其他标签(&O)"
+    IDS_TAB_CLOSE_ALL       "全部关闭(&L)"
     IDS_FILTER_ALL          "所有文件(*.*)|*.*|"
     IDS_FILTER_EXE          "可执行文件(*.exe;*.com;*.bat;*.cmd;*.lnk;*.pif)|*.exe;*.com;*.bat;*.cmd;*.lnk;*.pif|所有文件(*.*)|*.*|"
 END
@@ -1843,7 +1889,7 @@ BEGIN
     IDS_ERR_BROWSE          "没有找到文件浏览器插件。\nmatepath 文件浏览器插件可以从如下地址下载:\nhttps://github.com/zufuliu/notepad4/releases\n\n是否立即打开下载页面？"
     IDS_ERR_MRUDLG          "没有权限访问选中的文件！\n要从列表中移除它吗？"
     IDS_ERR_CREATELINK      "创建桌面快捷方式时出错。"
-    IDS_ERR_PREVWINDISABLED "现有的 Notepad4 窗口正忙或有一个活动的对话框。\n要打开一个新的窗口吗？"
+    IDS_ERR_PREVWINDISABLED "现有的 Notepad5 窗口正忙或有一个活动的对话框。\n要打开一个新的窗口吗？"
     IDS_SELRECT             "此操作不能在矩形选区内执行。"
     IDS_BUFFERTOOSMALL      "此操作不能执行(行太长)。"
     IDS_FIND_WRAPFW         "已到文档末尾，从文档开头重新搜索。"
@@ -1856,7 +1902,7 @@ BEGIN
     IDS_ERR_UNICODE         "转换该 Unicode 文件时出错。\n如果保存该文件，数据将会丢失！"
     IDS_BINARY_FILE_OPENED  "这不太像是一个文本文件，因此以只读模式打开，\n以防止意外的编辑造成文件损坏。"
 #if NP2_ENABLE_APP_LOCALIZATION_DLL
-    IDS_CHANGE_LANG_RESTART "更改界面语言需要重新启动 Notepad4，现在就重新启动吗？"
+    IDS_CHANGE_LANG_RESTART "更改界面语言需要重新启动 Notepad5，现在就重新启动吗？"
 #endif
 END
 

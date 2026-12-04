@@ -1,7 +1,7 @@
 /******************************************************************************
 *
 *
-* Notepad4
+* Notepad5
 *
 * Notepad4.h
 *   Global definitions and declarations
@@ -20,8 +20,8 @@
 #pragma once
 
 //==== Main Window ============================================================
-#define WC_NOTEPAD4 L"Notepad4"
-#define MY_APPUSERMODELID	L"Notepad4 Text Editor"
+#define WC_Notepad5 L"Notepad5"
+#define MY_APPUSERMODELID	L"Notepad5 Text Editor"
 
 enum TripleBoolean {
 	TripleBoolean_False = 0,
@@ -74,7 +74,7 @@ struct NP2PARAMS {
 	WCHAR wchData;
 };
 //! increase this value when change layout for NP2PARAMS
-#define DATA_NOTEPAD4_PARAMS (0xFB10 + sizeof(NP2PARAMS))
+#define DATA_Notepad5_PARAMS (0xFB10 + sizeof(NP2PARAMS))
 
 //==== Toolbar Style ==========================================================
 #define WS_TOOLBAR (WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS |				\
@@ -92,6 +92,7 @@ struct NP2PARAMS {
 #define IDC_REBAR			0xFB02
 #define IDC_EDIT			0xFB03
 #define IDC_FILENAME		0xFB05
+#define IDC_TABS			0xFB06
 
 // submenu in popup menu, IDR_POPUPMENU
 #define IDP_POPUP_SUBMENU_EDIT	0
@@ -161,7 +162,7 @@ enum PrintFooterOption {
 	PrintFooterOption_LeaveBlank,
 };
 
-#define INI_SECTION_NAME_NOTEPAD4				L"Notepad4"
+#define INI_SECTION_NAME_Notepad5				L"Notepad5"
 #define INI_SECTION_NAME_SETTINGS				L"Settings"
 #define INI_SECTION_NAME_FLAGS					L"Settings2"
 #define INI_SECTION_NAME_WINDOW_POSITION		L"Window Position"
