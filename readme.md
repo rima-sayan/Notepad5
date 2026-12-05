@@ -1,18 +1,50 @@
-# Notepad4 and matepath
+# Notepad5
 
-Notepad4 (Notepad2⨯2, Notepad2++) is a light-weight Scintilla based text editor for Windows with syntax highlighting, code folding, auto-completion and API list for many programming languages and documents, it's based on (rewritten in modern C++) Florian's [Notepad2](https://www.flos-freeware.ch/notepad2.html) and XhmikosR's [Notepad2-mod](https://xhmikosr.github.io/notepad2-mod/). matepath is a file browser plugin and based on (rewritten in modern C++) Florian's [metapath](https://www.flos-freeware.ch/archive.html).
+Windows 轻量文本编辑器，基于 [zufuliu/notepad4](https://github.com/zufuliu/notepad4) r6392（Notepad2⨯2 / Notepad2++ 血脉），
+用 MinGW-w64 + GCC 构建 64 位版本。本分支在**多标签、暗色主题、编码自动识别、Windows 集成**方面做了较多增强。
 
-[![License](https://img.shields.io/badge/License-BSD%203--Clause-blue.svg)](License.txt) [![Latest release](https://img.shields.io/github/release/zufuliu/notepad4.svg)](https://github.com/zufuliu/notepad4/releases) [![Downloads](https://img.shields.io/github/downloads/zufuliu/notepad4/total.svg)](https://github.com/zufuliu/notepad4/releases)
+- 仓库：<https://gitee.com/yuan71058/notepad5>
+- 当前版本：**v26.12.6392**（win64，仅 64 位）
+- 许可：BSD 3-Clause（沿用上游，见 [License.txt](License.txt)）
 
-## Binaries
-Latest development builds (artifacts in Release configuration for each compiler and platform) are available on [GitHub Actions](https://github.com/zufuliu/notepad4/actions) and [AppVeyor](https://ci.appveyor.com/project/zufuliu/notepad4). Or you can build from source, see [Wiki](https://github.com/zufuliu/notepad4/wiki/Build-Notepad4).
+## 下载与安装
 
-| GitHub Actions (MSVC, Clang, GCC) | AppVeyor (MSVC, Clang) |
-| --------------- | -------- |
-| [![Build status](https://github.com/zufuliu/notepad4/workflows/CI/badge.svg)](https://github.com/zufuliu/notepad4/actions) | [![Build status](https://ci.appveyor.com/api/projects/status/github/zufuliu/notepad4?branch=main&svg=true)](https://ci.appveyor.com/project/zufuliu/notepad4) |
+| 包 | 说明 |
+| --- | --- |
+| `Notepad5-v26.12.6392-win64-zh-Hans.zip` | 自带简体中文界面资源（推荐） |
+| `Notepad5-v26.12.6392-win64-en.zip` | 纯英文，体积最小 |
+| `Notepad5-v26.12.6392-win64-i18n.zip` | 11 种界面语言（de fr it ja ko pl pt-BR ru sl zh-Hans zh-Hant） |
 
-## [Screenshots](https://github.com/zufuliu/notepad4/wiki/Screenshots)
-![v24.07 HD](https://raw.githubusercontent.com/wiki/zufuliu/notepad4/screenshots/v24.07HD.png)
+解压到固定目录直接运行 `Notepad5.exe` 即可（绿色版，不需要安装）。每个包内附 `SHA256SUMS.txt`。
+界面语言可在「设置 → 高级设置 → 界面语言」切换，或在 exe 同目录 `Notepad5.ini` 中写：
+
+```ini
+[Settings2]
+UILanguage=2052
+```
+
+## 主要特性
+
+- **多标签编辑**：拖入或打开多个文件各占一个标签，每个标签独立保留编码、换行格式、语法方案、撤销历史与滚动位置；
+  标签右上角 × 关闭、宽度随标签数量自适应、右键菜单「关闭 / 关闭其他 / 全部关闭」。
+- **暗色主题**：窗口、菜单、工具栏、标签栏与编辑区统一暗色，主题内嵌进 exe，单文件开箱即用；
+  「设置 → 主题」可选 跟随系统 / 亮色 / 暗色，跟随系统时随 Windows 深浅色实时切换。
+- **编码自动识别增强**：无 BOM 的 GB18030 正确识别；与 GBK 字节重合的韩文（UHC/cp949）等经系统字符集检测器判定，不再乱码。
+- **免管理员的 Windows 集成**：文件类型关联（24 种常用扩展名）、替换 Windows 记事本，都支持按当前用户（HKCU）生效。
+- **语法高亮 / 代码折叠 / 自动完成 / API 列表**：覆盖上游全部语言（见下方清单）。
+
+## 相对上游 r6392 的改动（摘要）
+
+详见文末「本仓库说明」一节。
+
+- 更名 `Notepad4` → `Notepad5`（exe、ini、注册表键、locale DLL、文档）
+- 多标签、自绘主题化标签栏、关闭按钮与右键菜单
+- 文件类型关联对话框、替换记事本免管理员
+- 工具栏图标整套换成 Lucide 线性图标
+- 关于对话框显示本仓库链接
+- 修复：短行小文件换行丢失（Scintilla 行尾扫描）、「全部关闭」残留空标签、
+  切标签后换行被关闭、切回首个标签崩溃、「跟随系统」重启后变暗色
+- 编码识别增强（GB18030 / UHC）
 
 ## Changes compared to [Notepad2](https://www.flos-freeware.ch/notepad2.html) or [Notepad2-mod](https://xhmikosr.github.io/notepad2-mod/):
 
@@ -221,76 +253,92 @@ Latest development builds (artifacts in Release configuration for each compiler 
 
 ---
 
-## 本仓库说明（yuan71058/notepad4）
+## 本仓库说明（yuan71058/notepad5）
 
 上游项目：[zufuliu/notepad4](https://github.com/zufuliu/notepad4)（BSD 3-Clause）。
-本仓库为个人维护的中文增强分支，在上游代码基础上做了以下修改并自行用 MinGW 构建 64 位版本。
+本仓库是个人维护的中文增强分支，在上游 r6392 基础上做了下列修改，并自行用 MinGW-w64 / GCC 构建 64 位版本。
+最低支持 Windows 7（与上游一致）。
 
-### 修改内容
+### 1. 更名 Notepad4 → Notepad5
 
-1. **简体中文版构建（standalone，非卫星 DLL）**
-   - 上游默认走 `NP2_ENABLE_APP_LOCALIZATION_DLL=1`（运行时加载 `Notepad4.zh-Hans.dll` 资源 DLL）。
-   - 本分支支持把 `locale/zh-Hans/*.rc` 直接编进 exe：将 `src/config.h`、`matepath/src/config.h` 的
-     `NP2_ENABLE_APP_LOCALIZATION_DLL` 设为 `0`，并用 `locale/zh-Hans/Notepad4.rc`、`locale/zh-Hans/matepath.rc`
-     覆盖 `src/Notepad4.rc`、`matepath/src/matepath.rc`（需修正 rc 内的相对 include 与资源路径）。
-   - 产物为单文件中文 exe，无需额外 DLL，便于绿色分发。
+- 产品名、窗口类名（`Notepad5U`）、`Notepad5.ini`、`Notepad5 DarkTheme.ini`、注册表键
+  （`*\shell\Notepad5`、`Applications\Notepad5.exe`）、locale 资源 DLL 名（`Notepad5.dll`）、
+  「文件类型关联」的 ProgID（`Notepad5<扩展名>`）全部改为 Notepad5。
+- 保留 `res\Notepad4.ico`、`Notepad4.exe.manifest`、`src\Notepad4.{rc,cpp,h,ver}` 等文件名不动，减少对上游补丁的冲突。
+- 与旧 Notepad4 可共存，但建议卸载旧的 `%LOCALAPPDATA%\Notepad4`。
 
-2. **暗色主题编辑区背景修复**
-   - 问题：`样式主题` 选「暗色」后，窗口/菜单已变暗，但编辑区背景仍是亮色。
-   - 原因：暗色界面由 `src/DarkMode.cpp` 的 uxtheme 私有 API 实现，而编辑区配色由样式系统从
-     `Notepad4 DarkTheme.ini` 读取；该 ini 缺失或只有字体行时，`[Styles] StyleTheme=1`
-     找不到 `back:#1E1E1E` 等背景色，回落到默认亮色。
-   - 处理：补齐完整的 `Notepad4 DarkTheme.ini`（源自 `doc/Notepad4 DarkTheme.ini`，UTF-16LE + BOM），
-     并在便携版目录与 `%LOCALAPPDATA%\Notepad4` 两处同时部署。
+### 2. 多标签编辑
 
-3. **暗色模式下工具栏图标看不清的修复**
-   - 问题：暗色主题下工具栏图标几乎不可辨识。
-   - 原因：`res/Toolbar{16,24,32,40,48}.bmp` 是为浅色背景绘制的 32bpp 位图，线稿是 33/66/89 的深灰，
-     填充接近 233 的白色；放在 `RGB(0x2D,0x2D,0x2D)` 的暗色工具栏上，深灰线条与背景几乎同色，
-     只剩白色填充发亮，图形结构丢失。`src/Helpers.cpp` 里虽有 `MakeDarkModeBitmap()`，但全项目没有调用点，
-     `src/Notepad4.cpp` 的 `CreateBars()` 直接把原图塞进 `ImageList`。
-   - 处理：
-     - `MakeDarkModeBitmap()` 改为对无彩色像素做真正的亮度反相（`v → 255 - v`），彩色图标原样保留，
-       alpha 通道不动以保留抗锯齿边缘；这样 33 的线条变成 222 的亮线，233 的填充沉入背景。
-       （上游原实现把所有灰阶归一化到约 112，会退化成没有细节的灰色剪影。）
-     - 在 `CreateBars()` 中当 `DarkMode_IsActive()` 为真时先调用它，再执行 DPI 缩放：
-       `ResizeImageForDPI()` 在非 100% 缩放时返回的是普通 DDB（`bmBits` 为空），
-       而该函数只处理 DIB 段，所以必须在缩放之前转换。
-     - 该修复同时覆盖启动加载与运行时切换主题
-       （`Style_OnStyleThemeChanged` → `RecreateBars` → `CreateBars`）。
-   - 覆盖范围（四处调用点，主程序与 matepath 同步处理）：
-     - `src/Notepad4.cpp` 的 `CreateBars()`：主窗口工具栏；
-     - `src/Helpers.cpp` 的 `MakeBitmapButton()`：主程序对话框里的位图按钮；
-     - `matepath/src/matepath.cpp` 的 `CreateBars()`：matepath 工具栏；
-     - `matepath/src/Helpers.cpp`：`MakeDarkModeBitmap()` 实现 + `MakeBitmapButton()` 调用。
-     `matepath` 侧原先没有该函数，现补齐 `matepath/src/Helpers.h` 声明与实现，逻辑与主程序一致。
+- 实现方式：每个标签持有一个 Scintilla 文档（`SCI_CREATEDOCUMENT` / `SCI_SETDOCPOINTER` /
+  `SCI_ADDREFDOCUMENT` / `SCI_RELEASEDOCUMENT`），视图始终只显示当前标签的文档；
+  应用层为每个标签保存 `EditFileVars`、文件名、编码、EOL、词法分析器、修改与只读标记，切标签时整体换入换出。
+- 每个标签独立：编码、换行格式、语法方案、撤销历史、光标与滚动位置、自动换行状态。
+- 交互：标签右上角 × 关闭；宽度按窗口宽度 / 标签数量自适应（最小 64 px）；
+  右键菜单「关闭 / 关闭其他 / 全部关闭」；「文件 → 关闭标签」（`IDM_FILE_CLOSE`，40042）。
+- 关闭窗口与退出时遍历所有标签逐个提示保存（`TabsSaveAll`）。
+- 已知限制：命令行一次传入多个文件只打开第一个（与上游行为一致），请用拖放或「文件 → 打开」。
 
-4. **暗色配色整体调浅**
-   - 原配色偏黑（编辑器背景 `#1E1E1E`、窗口/工具栏 `#2D2D2D`），长时间使用对比过硬。
-   - 中性背景统一提亮约 11 级：`DarkColor_BackgroundColor` 0x2D→0x38、`CtrlBackground` 0x38→0x43、
-     `HotBackground` 0x45→0x50、`DlgBackground` 0x25→0x30、`ViewBackground` 0x1E→0x29、
-     `GridLines` 0x3C→0x47；文字色同步提亮（0xD4→0xDE）。
-   - 主题 ini 里所有 `back:#xxxxxx` 按同一偏移提亮（如 `#1E1E1E`→`#292929`、`#303030`→`#3B3B3B`、
-     `#404030`→`#4B4B3B`、`#0F405D`→`#1A4B68`），高亮色 `#FFFF00`/`#FFC000`/`#00FF00` 保持不变。
-   - 只改 ini 时无需重新编译；改 `src/DarkMode.cpp` 需重编。
-5. **暗色主题内嵌进 exe，不再依赖外部主题文件**
-   - 问题：`Notepad4 DarkTheme.ini` 缺失、只有字体行，或（英文版）`Notepad4.ini` 里没有 `StyleTheme` 时，
-     主题会跟随系统设置，系统为浅色就得到亮背景——这就是「英文版背景不是暗色」的原因。
-   - 处理：
-     - 把 `doc/Notepad4 DarkTheme.ini`（UTF-16LE）以 `RCDATA`（`IDR_DARKTHEME_INI` = 200）编进 exe：
-       `src/Notepad4.rc` 与 `locale/zh-Hans/Notepad4.rc` 各加一行
-       `IDR_DARKTHEME_INI RCDATA "..\doc\Notepad4 DarkTheme.ini"`（`src/resource.h` 里定义 ID）。
-     - `src/Styles.cpp` 新增 `GetEmbeddedThemeText` / `FindEmbeddedSection` / `GetEmbeddedThemeSection` /
-       `GetEmbeddedThemeString` / `LoadThemeSection` / `LoadThemeString`，替换三处
-       `GetPrivateProfileSection` / `GetPrivateProfileString(..., themePath)` 调用：
-       暗色主题文件不存在、或其中没有该区段时，直接从内嵌资源按 `[区段]` 解析出 `key=value` 行，
-       返回格式与 `GetPrivateProfileSection` 一致（`key=value\0key=value\0\0`）。
-     - `[Styles] StyleTheme` 默认值由 `StyleTheme_AppDefault`（跟随系统）改为 `StyleTheme_Dark`，
-       主程序 `src/Styles.cpp` 与 `matepath/src/matepath.cpp` 同步。
-   - 结果：英文版与中文版开箱即暗色，目录里只需要 `Notepad4.exe` 一个文件；外部
-     `Notepad4 DarkTheme.ini` 仍可保留用于自定义配色（存在且含该区段时优先于内嵌主题）。
+### 3. 标签栏外观
 
-### 构建方法（MinGW-w64 / GCC）
+- `SysTabControl32` **不支持** `NM_CUSTOMDRAW`，因此改为自绘：`TCS_OWNERDRAWFIXED` + `WM_DRAWITEM`
+  （`TabDrawItem`），并用 `SetWindowSubclass` 处理 `WM_ERASEBKGND` 填主题背景，空隙区域才不会留白。
+- 固定宽度模式 `TCS_FIXEDWIDTH` + `TCM_SETITEMSIZE` 由 `TabApplyItemWidth()` 在 `MsgSize` / 标签变动时下发；
+  注意 `TCM_SETMINTABWIDTH` 对自绘标签无效，且 `TCM_SETITEMSIZE` 必须在控件已有非零宽度后发送才生效。
+- 选中标签提亮（`RGB(56,56,56)`）+ 顶部 2 px 蓝色指示条（`RGB(96,160,240)`），跟随亮色/暗色主题。
+
+### 4. 编码自动识别增强
+
+- 无 BOM 的 **GB18030**（含 4 字节扩展区字符）此前被当作 ANSI 打开，汉字显示为 `\xNN`。
+  现在在系统 ANSI 校验失败后，依次尝试 `{54936 GB18030, 950 Big5, 932 Shift-JIS, 949 UHC}` 的有效性回退。
+- 与 GBK 字节范围完全重合的文本（例如韩文 UHC/cp949）无法用「有效性」区分，改为调用 Windows MLang
+  `IMultiLanguage2::DetectInputCodepage`，仅在**置信度 ≥ 100**、且不是当前 ANSI 代码页、且通过
+  `MultiByteToWideChar` 复核时采纳——普通中文文件的置信度只有 86，因此不会被误判。
+- 由于 MinGW 的 `libmlang.a` 未导出 `CLSID_CMultiLanguage` / `IID_IMultiLanguage2`，两者在 `src/EditEncoding.cpp` 内定义。
+- 已知限制：很短的繁体（Big5）文件仍可能被判为 GBK（字节范围重合，只能靠词频统计，本版未做）。
+
+### 5. Windows 集成（免管理员）
+
+- 新增「设置 → 文件类型关联」对话框（`IDD_FILE_ASSOC`）：24 种常用扩展名
+  （txt log ini md json xml c h cpp hpp cs java py go rs js ts php sql bat ps1 sh yaml toml），
+  勾选写 `HKCU\Software\Classes`，取消勾选干净移除，不改动系统里已有的「打开方式」偏好。
+- 「替换 Windows 记事本」：有管理员权限时写 `HKLM\...\Image File Execution Options\notepad.exe`，
+  否则自动退回 `HKCU` 分支（此前非管理员时该选项被直接禁用）。
+- 状态检测对 HKLM / HKCU 分别判断，避免旧 HKLM 值把用户自己的 HKCU 设置掩盖掉。
+
+### 6. 暗色主题
+
+- 暗色界面由 `src/DarkMode.cpp` 的 uxtheme 私有 API 实现；编辑区配色来自主题 ini（`[Styles] StyleTheme`）。
+- 主题 ini 内嵌进 exe（`RCDATA`，`IDR_DARKTHEME_INI`），`LoadThemeSection` / `LoadThemeString` 在外部文件缺失时
+  回退到内嵌资源，因此单文件即可开箱暗色；外部 `Notepad5 DarkTheme.ini` 存在时优先，便于自定义配色。
+- 主题下拉三档：跟随系统 / 亮色 / 暗色。**ini 里不写 `StyleTheme` 就表示跟随系统**
+  （`SetIntEx` 只在值不等于默认值时才写键，所以读写默认值必须同为 `StyleTheme_AppDefault`）；
+  跟随系统时响应 `WM_SETTINGCHANGE`（`IsColorSchemeChangeMessage`）实时切换。
+- 工具栏图标：为浅色背景绘制的深灰线稿在暗色下会糊成一片，`MakeDarkModeBitmap()` 对无彩色像素做
+  `v → 255 - v` 反相、彩色像素与 alpha 保持不变。
+
+### 7. 工具栏图标
+
+- `res\Toolbar{16,24,32,40,48}.bmp`（27 个图标位，32bpp）整套换成 [Lucide](https://lucide.dev) 线性图标（ISC 许可），
+  统一 2 px 描边、纯灰 `0x33` + alpha 抗锯齿，配合上面的反相逻辑在亮/暗两套主题下都清晰。
+- 工具栏按钮顺序由 `DefaultToolbarButtons`（可被 ini 的 `ToolbarButtons` 覆盖）决定，不是数组顺序。
+
+### 8. 关于对话框
+
+- 新增本仓库链接（`https://gitee.com/yuan71058/notepad5`，`IDC_GITEE_LINK` / `HELP_LINK_GITEE`），点击用默认浏览器打开。
+
+### 9. 修复的缺陷
+
+| 现象 | 根因 | 处理 |
+| --- | --- | --- |
+| 小于 64 字节、行很短的文本打开后整段挤成一行（并出现绿色 CR/LF 方块） | `scintilla/src/CellBuffer.cxx` 中 SIMD 之后的逐字节兜底用 `BitTestEx(eolTable, ch)` 判断 CR/LF，在本 MinGW 构建下恒不成立；SIMD 路径要求插入长度 ≥ 64 字节，因此只有短文件触发 | 改为直接比较字节 `ch == '\r' \|\| ch == '\n'`（保留 Unicode 行尾分支）。上游 r6392 同样存在，非本分支引入 |
+| 「全部关闭」只关掉一个标签，并残留一个空标签 | 收尾时走 `FileLoad(FileLoadFlag_New)`，而 `TabPrepareForLoad` 只复用「全新空白标签」，否则新开一个 | 新增 `s_bTabReuseForNew` 标志，复位最后一个标签时强制复用当前标签 |
+| 切换标签后自动换行被关闭、工具栏换行按钮状态不刷新 | `TabNewEmpty` 把标签的 `EditFileVars` 清零，`fvCurFile.Apply()` 随后把 `fWordWrap=false` 应用到视图 | 建标签后调用 `fv.Init(nullptr, 0)` 继承全局设置；切标签后同步 `fWordWrapG` 并刷新工具栏 |
+| 点回第一个标签崩溃（0xc0000005） | 初始文档只有视图持有引用，第一次切走后被释放，标签里留下悬空指针 | 建标签时 `SCI_ADDREFDOCUMENT` 自持一份引用，关闭时再释放 |
+| 窗口标题不跟随标签切换 | 切换只重建了状态，没有刷新标题 | `TabSwitchTo` / `TabCloseActive` 后调用 `UpdateWindowTitle()` |
+| 「跟随系统」主题重启后变成暗色 | 写用默认值 `StyleTheme_AppDefault`（不写键），读用默认值 `StyleTheme_Dark` | 读取默认值改为 `StyleTheme_AppDefault`，读写一致 |
+| 标签栏在暗色下仍是白底 | 自绘代码写在 `NM_CUSTOMDRAW` 分支里，而 Tab 控件根本不会发该通知 | 改为 owner-draw（`TCS_OWNERDRAWFIXED` + `WM_DRAWITEM`）+ 子类化擦背景 |
+
+### 10. 构建方法（MinGW-w64 / GCC）
 
 ```bat
 set PATH=E:\path\mingw64\bin;E:\path\msys64\usr\bin;%PATH%
@@ -302,10 +350,23 @@ mingw32-make TRIPLET=x86_64-w64-mingw32 LTO=1 -r -j%NUMBER_OF_PROCESSORS%
 
 | 版本 | 输出 |
 | --- | --- |
-| 英文 | `build\bin\Release_x64\Notepad4.exe`、`matepath.exe` |
-| 简体中文 | `build\bin\Release_x64_zh-Hans\Notepad4.exe`、`matepath.exe` |
+| 多语言（英文界面 + locale DLL） | `build\bin\Release_x64\Notepad5.exe`、`matepath.exe` |
+| 简体中文单文件 | `build\bin\Release_x64_zh-Hans\Notepad5.exe`、`matepath.exe` |
 
-MSVC 构建可继续使用上游的 `build\VisualStudio\build.bat`（需安装 Visual Studio 2022 与 vswhere）。
+其他构建脚本（`build\mingw\`）：
+
+| 脚本 | 作用 |
+| --- | --- |
+| `build_locale.bat` | 用 `windres` + `g++` 生成 11 种语言的 `locale\<lang>\Notepad5.dll` / `matepath.dll`（上游只有 MSVC 方案） |
+| `build_singlelang.ps1 -Lang zh-Hans` | 把 `locale\zh-Hans\*.rc` 编进 exe，产出单文件中文版（编译后自动还原被临时替换的 rc / config.h） |
+| `pack_release.ps1` | 打包 en / zh-Hans / i18n 三个发行包（含 `SHA256SUMS.txt`、说明文档）到 `build\release\` |
+
+构建注意事项：
+
+- `build\mingw\notepad4.mk` **没有**把 `obj\libscintilla.a` 列为 exe 的依赖，改动 `scintilla\src\*.cxx` 后
+  必须先删除 `build\bin\Release_x64\Notepad5.exe`，否则 make 认为无需重链接，改动不会进入可执行文件。
+- 本项目同样不跟踪头文件依赖：改 `.h`（如 `Version.h`）后需要删除相关 `.obj` 才会重新编译。
+- MSVC 构建可继续使用上游的 `build\VisualStudio\build.bat`（需安装 Visual Studio 2022 与 vswhere）。
 
 ### 许可
 

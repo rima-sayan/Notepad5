@@ -18,7 +18,7 @@
     .\pack_release.ps1 -NoZip
 #>
 param(
-    [string]$Version = 'v26.10.6392',
+    [string]$Version = 'v26.12.6392',
     [switch]$NoZip
 )
 

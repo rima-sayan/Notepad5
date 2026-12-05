@@ -1,4 +1,4 @@
-﻿/******************************************************************************
+/******************************************************************************
 *
 * Notepad5
 *
@@ -30,14 +30,14 @@
 #define VERSION_MODPAGE_DISPLAY		L"https://xhmikosr.github.io/notepad2-mod/"
 #define VERSION_NEWPAGE_DISPLAY		L"https://github.com/zufuliu/notepad4"
 #define VERSION_SCIPAGE_DISPLAY		L"https://www.scintilla.org/"
-#define VERSION_GITEE_DISPLAY		L"yuan71058/notepad4"
+#define VERSION_GITEE_DISPLAY		L"yuan71058/notepad5"
 
 #define HELP_LINK_LATEST_RELEASE	L"https://github.com/zufuliu/notepad4/releases"
 #define HELP_LINK_LATEST_BUILD		L"https://github.com/zufuliu/notepad4/actions"
 #define HELP_LINK_REPORT_ISSUE		L"https://github.com/zufuliu/notepad4/issues"
 #define HELP_LINK_FEATURE_REQUEST	L"https://github.com/zufuliu/notepad4/issues"
 #define HELP_LINK_ONLINE_WIKI		L"https://github.com/zufuliu/notepad4/wiki"
-#define HELP_LINK_GITEE				L"https://gitee.com/yuan71058/notepad4"
+#define HELP_LINK_GITEE				L"https://gitee.com/yuan71058/notepad5"
 
 #define VERSION_BUILD_INFO_LIB		L",\nScintilla 5.6.9."
 #define VERSION_BUILD_INFO_FORMAT	L"Compiled on " __DATE__ L" with %s %d.%d.%d" VERSION_BUILD_INFO_LIB
