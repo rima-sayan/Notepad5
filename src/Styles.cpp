@@ -987,7 +987,8 @@ void Style_Load() noexcept {
 	int iValue = section.GetInt(L"DefaultScheme", 0);
 	iDefaultLexerIndex = Style_GetMatchLexerIndex(iValue + NP2LEX_TEXTFILE);
 
-	iValue = section.GetInt(L"StyleTheme", StyleTheme_Dark);
+	// the key is only written when it differs from this default, so both must match
+	iValue = section.GetInt(L"StyleTheme", StyleTheme_AppDefault);
 	iValue = min<int>(iValue, StyleTheme_Max);
 	iValue = (iValue < StyleTheme_Light)? StyleTheme_System : iValue;
 	styleThemeSetting = iValue;
