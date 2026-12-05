@@ -14,7 +14,9 @@ INCDIR = \
 
 LDFLAGS += -L"$(BINFOLDER)/obj"
 
-LDLIBS += -limm32 -lmlang
+# mlang is only used through CoCreateInstance()/vtable calls, and the 32-bit
+# mingw-w64 toolchain ships no libmlang.a, so it must not be linked by name
+LDLIBS += -limm32
 
 editlexers_src = $(wildcard $(editlexers_dir)/*.cpp)
 editlexers_obj = $(patsubst $(editlexers_dir)/%.cpp,$(OBJDIR)/%.obj,$(editlexers_src))

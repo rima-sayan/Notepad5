@@ -1,14 +1,16 @@
 @ECHO OFF
 @rem Build the localized resource-only DLLs (locale\<lang>\Notepad5.dll, matepath.dll)
 @rem with MinGW, the counterpart of locale\Locale.sln for MSVC.
-@rem usage: build_locale.bat [Release|Debug]   (default Release)
+@rem usage: build_locale.bat [Release|Debug] [x64|Win32]   (default Release x64)
 
 SETLOCAL ENABLEEXTENSIONS
 CD /D %~dp0
 
 SET "CONFIG=Release"
 IF NOT "%~1" == "" SET "CONFIG=%~1"
-SET "BIN=..\bin\%CONFIG%_x64"
+SET "ARCH=x64"
+IF NOT "%~2" == "" SET "ARCH=%~2"
+SET "BIN=..\bin\%CONFIG%_%ARCH%"
 SET "OBJ=%BIN%\obj\locale"
 SET "LOCALE_SRC=..\..\locale"
 

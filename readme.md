@@ -3,17 +3,23 @@
 Windows 轻量文本编辑器，基于 [zufuliu/notepad4](https://github.com/zufuliu/notepad4) r6392（Notepad2⨯2 / Notepad2++ 血脉），
 用 MinGW-w64 + GCC 构建 64 位版本。本分支在**多标签、暗色主题、编码自动识别、Windows 集成**方面做了较多增强。
 
-- 仓库：<https://gitee.com/yuan71058/notepad5>
-- 当前版本：**v26.12.6392**（win64，仅 64 位）
+- Gitee 仓库：<https://gitee.com/yuan71058/notepad5>
+- GitHub 仓库：<https://github.com/yuan71058/Notepad5>
+- 当前版本：**v26.12.6392**（提供 win64 与 win32 两种构建）
 - 许可：BSD 3-Clause（沿用上游，见 [License.txt](License.txt)）
 
 ## 下载与安装
 
 | 包 | 说明 |
 | --- | --- |
-| `Notepad5-v26.12.6392-win64-zh-Hans.zip` | 自带简体中文界面资源（推荐） |
-| `Notepad5-v26.12.6392-win64-en.zip` | 纯英文，体积最小 |
-| `Notepad5-v26.12.6392-win64-i18n.zip` | 11 种界面语言（de fr it ja ko pl pt-BR ru sl zh-Hans zh-Hant） |
+| `Notepad5-v26.12.6392-win64-zh-Hans.zip` | 64 位，自带简体中文界面资源（推荐） |
+| `Notepad5-v26.12.6392-win64-en.zip` | 64 位，纯英文，体积最小 |
+| `Notepad5-v26.12.6392-win64-i18n.zip` | 64 位，11 种界面语言（de fr it ja ko pl pt-BR ru sl zh-Hans zh-Hant） |
+| `Notepad5-v26.12.6392-win32-zh-Hans.zip` | 32 位，自带简体中文界面资源 |
+| `Notepad5-v26.12.6392-win32-en.zip` | 32 位，纯英文 |
+| `Notepad5-v26.12.6392-win32-i18n.zip` | 32 位，11 种界面语言 |
+
+64 位与 32 位的 locale DLL 不通用，请配套使用；`win32` 包可在 32 位与 64 位 Windows 上运行。
 
 解压到固定目录直接运行 `Notepad5.exe` 即可（绿色版，不需要安装）。每个包内附 `SHA256SUMS.txt`。
 界面语言可在「设置 → 高级设置 → 界面语言」切换，或在 exe 同目录 `Notepad5.ini` 中写：
@@ -22,6 +28,20 @@ Windows 轻量文本编辑器，基于 [zufuliu/notepad4](https://github.com/zuf
 [Settings2]
 UILanguage=2052
 ```
+
+## 界面预览
+
+多标签 + 暗色主题（三个标签各自保持编码、换行格式与滚动位置）：
+
+![多标签与暗色主题](doc/images/multi-tab-dark.png)
+
+关于对话框，右栏是 Gitee 仓库链接：
+
+![关于对话框](doc/images/about-gitee.png)
+
+亮色主题下的同一界面：
+
+![亮色主题](doc/images/light-theme.png)
 
 ## 主要特性
 
