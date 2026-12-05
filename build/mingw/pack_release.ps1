@@ -43,7 +43,7 @@ if (-not (Test-Path (Join-Path $bin 'locale\zh-Hans\Notepad5.dll'))) {
 }
 
 function New-Package {
-    param([string]$Name, [string[]]$Locales, [string]$DocSource, [string]$DocName)
+    param([string]$Name, [string[]]$Locales, [string]$DocSource, [string]$DocName, [int]$UiLanguage = 0)
 
     $dir = Join-Path $out $Name
     if (Test-Path $dir) { Remove-Item $dir -Recurse -Force }
@@ -51,6 +51,14 @@ function New-Package {
     Copy-Item (Join-Path $bin 'Notepad5.exe') $dir -Force
     Copy-Item (Join-Path $bin 'matepath.exe') $dir -Force
     Copy-Item (Join-Path $repo 'License.txt') $dir -Force
+
+    # A single-language package must show that language on any Windows UI language:
+    # the UI language otherwise defaults to the system one (GetUserDefaultUILanguage),
+    # so a Chinese package opened on an English Windows came up in English.
+    if ($UiLanguage -ne 0) {
+        $ini = "[Settings2]`r`nUILanguage=$UiLanguage`r`n"
+        [System.IO.File]::WriteAllText((Join-Path $dir 'Notepad5.ini'), $ini, (New-Object System.Text.UnicodeEncoding($false, $true)))
+    }
 
     New-Item -ItemType Directory -Path (Join-Path $dir 'optional') -Force | Out-Null
     Copy-Item (Join-Path $repo 'doc\Notepad5.ini') (Join-Path $dir 'optional\Notepad5.ini') -Force
@@ -86,5 +94,5 @@ function New-Package {
 $all = Get-ChildItem (Join-Path $bin 'locale') -Directory | Select-Object -ExpandProperty Name
 New-Item -ItemType Directory -Path $out -Force | Out-Null
 New-Package "Notepad5-$Version-win64-en"      @()          'README-en.md' 'README.md'
-New-Package "Notepad5-$Version-win64-zh-Hans" @('zh-Hans') 'README-zh.md' $docZhName
+New-Package "Notepad5-$Version-win64-zh-Hans" @('zh-Hans') 'README-zh.md' $docZhName 2052
 New-Package "Notepad5-$Version-win64-i18n"    $all         'README-zh.md' $docZhName

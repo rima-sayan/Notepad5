@@ -98,9 +98,16 @@ try {
 }
 finally {
     Restore
-    # the multi-language exe must be rebuilt with the flag back at 1
+    # The objects above were compiled with NP2_ENABLE_APP_LOCALIZATION_DLL=0 and the
+    # localized .rc. This makefile does not track header/resource dependencies either, so
+    # leaving them behind makes a later plain `mingw32-make` link a multi-language exe that
+    # still has the locale loader compiled out (it then ignores locale\<lang>\Notepad5.dll
+    # and every package looks English). Drop both objects and the exe every time.
     foreach ($f in '..\..\src\Notepad4.rc', '..\..\matepath\src\matepath.rc') {
         $res = Join-Path '..\bin\Release_x64\obj\Notepad5' ((Split-Path $f -Leaf) -replace '\.rc$', '.res')
         if (Test-Path $res) { Remove-Item $res -Force }
     }
+    Get-ChildItem '..\bin\Release_x64\obj\Notepad5\*.obj' -ErrorAction SilentlyContinue | Remove-Item -Force
+    Get-ChildItem '..\bin\Release_x64\obj\matepath\*.obj' -ErrorAction SilentlyContinue | Remove-Item -Force
+    Remove-Item '..\bin\Release_x64\Notepad5.exe', '..\bin\Release_x64\matepath.exe' -Force -ErrorAction SilentlyContinue
 }

@@ -363,6 +363,10 @@ mingw32-make TRIPLET=x86_64-w64-mingw32 LTO=1 -r -j%NUMBER_OF_PROCESSORS%
 
 构建注意事项：
 
+- 先跑过 `build_singlelang.ps1` 再构建多语言版，必须让目标文件重新编译：该脚本把
+  `NP2_ENABLE_APP_LOCALIZATION_DLL` 改成 0，若复用残留 `.obj`，链接出来的 exe 里
+  `LoadLocalizedResourceDLL()` 已被编译掉，任何 `locale\<lang>\Notepad5.dll` 都不会加载
+  （表现为「中文包打开是英文」）。脚本现在会自动删除 `obj\Notepad5\*.obj`、`obj\matepath\*.obj` 与 exe。
 - `build\mingw\notepad4.mk` **没有**把 `obj\libscintilla.a` 列为 exe 的依赖，改动 `scintilla\src\*.cxx` 后
   必须先删除 `build\bin\Release_x64\Notepad5.exe`，否则 make 认为无需重链接，改动不会进入可执行文件。
 - 本项目同样不跟踪头文件依赖：改 `.h`（如 `Version.h`）后需要删除相关 `.obj` 才会重新编译。
